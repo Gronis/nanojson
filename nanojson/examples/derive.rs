@@ -13,7 +13,7 @@
 
 extern crate std;
 
-use nanojson::{Serialize, Deserialize};
+use nanojson::{Deserialize, Serialize};
 
 // ---- Domain types ----
 
@@ -105,7 +105,11 @@ fn main() {
     // ----------------------------------------------------------------
 
     let events: [Event; 2] = [
-        Event::Spawn { entity_id: 1, x: 0, y: 0 },
+        Event::Spawn {
+            entity_id: 1,
+            x: 0,
+            y: 0,
+        },
         Event::Death { entity_id: 1 },
     ];
 
@@ -130,14 +134,22 @@ fn main() {
 
     let bad = r#"{"id":1,"is_active":true,"position":{"x":0,"y":0},"health":100,"unknown":999}"#;
     match nanojson::parse::<Entity>(bad) {
-        Err(e) => std::println!("\nExpected error (unknown field): {:?} at offset {}", e.kind, e.offset),
-        Ok(_)  => panic!("should have failed"),
+        Err(e) => std::println!(
+            "\nExpected error (unknown field): {:?} at offset {}",
+            e.kind,
+            e.offset
+        ),
+        Ok(_) => panic!("should have failed"),
     }
 
     let incomplete = r#"{"id":2,"is_active":false,"position":{"x":1,"y":2}}"#;
     match nanojson::parse::<Entity>(incomplete) {
-        Err(e) => std::println!("Expected error (missing field): {:?} at offset {}", e.kind, e.offset),
-        Ok(_)  => panic!("should have failed"),
+        Err(e) => std::println!(
+            "Expected error (missing field): {:?} at offset {}",
+            e.kind,
+            e.offset
+        ),
+        Ok(_) => panic!("should have failed"),
     }
 
     // ----------------------------------------------------------------
@@ -148,4 +160,8 @@ fn main() {
     std::println!("\nEntity serializes to {n} bytes — use stringify_sized::<{n}, _> or larger.");
 }
 
-#[cfg(test)] #[test] fn test_main() { main() }
+#[cfg(test)]
+#[test]
+fn test_main() {
+    main()
+}

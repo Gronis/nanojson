@@ -1,10 +1,10 @@
 extern crate std;
 use std::borrow::ToOwned;
 
-use nanojson::{Serializer, SerializeError, Serialize};
-use nanojson::{Parser, Deserialize};
 use nanojson::SliceWriter;
+use nanojson::{Deserialize, Parser};
 use nanojson::{ParseErrorKind, WriteError};
+use nanojson::{Serialize, SerializeError, Serializer};
 
 // ============================================================
 // Helpers
@@ -12,7 +12,9 @@ use nanojson::{ParseErrorKind, WriteError};
 
 fn do_serialize<const DEPTH: usize, F>(buf: &mut [u8], pp: usize, f: F) -> &str
 where
-    F: FnOnce(&mut Serializer<&mut SliceWriter<'_>, DEPTH>) -> Result<(), SerializeError<WriteError>>,
+    F: FnOnce(
+        &mut Serializer<&mut SliceWriter<'_>, DEPTH>,
+    ) -> Result<(), SerializeError<WriteError>>,
 {
     let mut w = SliceWriter::new(buf);
     let mut ser = Serializer::<_, DEPTH>::with_pretty(&mut w, pp);
@@ -38,7 +40,9 @@ fn try_serialize<const DEPTH: usize, F>(
     f: F,
 ) -> Result<usize, SerializeError<WriteError>>
 where
-    F: FnOnce(&mut Serializer<&mut SliceWriter<'_>, DEPTH>) -> Result<(), SerializeError<WriteError>>,
+    F: FnOnce(
+        &mut Serializer<&mut SliceWriter<'_>, DEPTH>,
+    ) -> Result<(), SerializeError<WriteError>>,
 {
     let mut w = SliceWriter::new(buf);
     let mut json = Serializer::<_, DEPTH>::new(&mut w);
@@ -51,19 +55,21 @@ where
 // ============================================================
 
 #[test]
-fn test_null() { assert_eq!(ser!(|j| j.null()), "null"); }
+fn test_null() {
+    assert_eq!(ser!(|j| j.null()), "null");
+}
 
 #[test]
 fn test_bool() {
-    assert_eq!(ser!(|j| j.boolean(true)),  "true");
+    assert_eq!(ser!(|j| j.boolean(true)), "true");
     assert_eq!(ser!(|j| j.boolean(false)), "false");
 }
 
 #[test]
 fn test_integers() {
-    assert_eq!(ser!(|j| j.integer(0)),        "0");
-    assert_eq!(ser!(|j| j.integer(42)),        "42");
-    assert_eq!(ser!(|j| j.integer(-42)),       "-42");
+    assert_eq!(ser!(|j| j.integer(0)), "0");
+    assert_eq!(ser!(|j| j.integer(42)), "42");
+    assert_eq!(ser!(|j| j.integer(-42)), "-42");
     assert_eq!(ser!(|j| j.integer(i64::MAX)), "9223372036854775807");
     assert_eq!(ser!(|j| j.integer(i64::MIN)), "-9223372036854775808");
     assert_eq!(ser!(|j| j.integer(1_000_000)), "1000000");
@@ -71,10 +77,10 @@ fn test_integers() {
 
 #[test]
 fn test_all_integer_types() {
-    assert_eq!(ser!(|j| 0u8.serialize(j)),     "0");
-    assert_eq!(ser!(|j| 255u8.serialize(j)),   "255");
+    assert_eq!(ser!(|j| 0u8.serialize(j)), "0");
+    assert_eq!(ser!(|j| 255u8.serialize(j)), "255");
     assert_eq!(ser!(|j| (-128i8).serialize(j)), "-128");
-    assert_eq!(ser!(|j| 127i8.serialize(j)),   "127");
+    assert_eq!(ser!(|j| 127i8.serialize(j)), "127");
     assert_eq!(ser!(|j| 65535u16.serialize(j)), "65535");
     assert_eq!(ser!(|j| u32::MAX.serialize(j)), "4294967295");
     // Note: u64 values beyond i64::MAX serialize via i64 cast (wrapping).
@@ -83,11 +89,11 @@ fn test_all_integer_types() {
 
 #[test]
 fn test_number_raw() {
-    assert_eq!(ser!(|j| j.number_raw("3.14".as_bytes())),   "3.14");
-    assert_eq!(ser!(|j| j.number_raw("-0.5".as_bytes())),   "-0.5");
-    assert_eq!(ser!(|j| j.number_raw("1e10".as_bytes())),   "1e10");
+    assert_eq!(ser!(|j| j.number_raw("3.14".as_bytes())), "3.14");
+    assert_eq!(ser!(|j| j.number_raw("-0.5".as_bytes())), "-0.5");
+    assert_eq!(ser!(|j| j.number_raw("1e10".as_bytes())), "1e10");
     assert_eq!(ser!(|j| j.number_raw("1.5e-3".as_bytes())), "1.5e-3");
-    assert_eq!(ser!(|j| j.number_raw("0".as_bytes())),       "0");
+    assert_eq!(ser!(|j| j.number_raw("0".as_bytes())), "0");
 }
 
 // ============================================================
@@ -96,13 +102,13 @@ fn test_number_raw() {
 
 #[test]
 fn test_strings() {
-    assert_eq!(ser!(|j| j.string("")),       "\"\"");
-    assert_eq!(ser!(|j| j.string("hello")),  "\"hello\"");
-    assert_eq!(ser!(|j| j.string("a\"b")),  r#""a\"b""#);
-    assert_eq!(ser!(|j| j.string("a\\b")),  r#""a\\b""#);
-    assert_eq!(ser!(|j| j.string("a\nb")),  "\"a\\nb\"");
-    assert_eq!(ser!(|j| j.string("a\tb")),  "\"a\\tb\"");
-    assert_eq!(ser!(|j| j.string("a\rb")),  "\"a\\rb\"");
+    assert_eq!(ser!(|j| j.string("")), "\"\"");
+    assert_eq!(ser!(|j| j.string("hello")), "\"hello\"");
+    assert_eq!(ser!(|j| j.string("a\"b")), r#""a\"b""#);
+    assert_eq!(ser!(|j| j.string("a\\b")), r#""a\\b""#);
+    assert_eq!(ser!(|j| j.string("a\nb")), "\"a\\nb\"");
+    assert_eq!(ser!(|j| j.string("a\tb")), "\"a\\tb\"");
+    assert_eq!(ser!(|j| j.string("a\rb")), "\"a\\rb\"");
 }
 
 #[test]
@@ -122,10 +128,10 @@ fn test_string_all_control_escapes() {
 #[test]
 fn test_string_non_ascii() {
     // Multi-byte UTF-8 passthrough
-    assert_eq!(ser!(|j| j.string("café")),    "\"café\"");
-    assert_eq!(ser!(|j| j.string("日本語")),   "\"日本語\"");
-    assert_eq!(ser!(|j| j.string("→")),       "\"→\"");
-    assert_eq!(ser!(|j| j.string("𝄞")),       "\"𝄞\"");  // 4-byte codepoint
+    assert_eq!(ser!(|j| j.string("café")), "\"café\"");
+    assert_eq!(ser!(|j| j.string("日本語")), "\"日本語\"");
+    assert_eq!(ser!(|j| j.string("→")), "\"→\"");
+    assert_eq!(ser!(|j| j.string("𝄞")), "\"𝄞\""); // 4-byte codepoint
 }
 
 #[test]
@@ -140,8 +146,10 @@ fn test_string_mixed_content() {
 fn test_string_with_special_json_chars_as_key() {
     let s = ser!(|j| {
         j.object_begin()?;
-        j.member("key/with/slashes")?; j.integer(1)?;
-        j.member("key\"with\"quotes")?; j.integer(2)?;
+        j.member("key/with/slashes")?;
+        j.integer(1)?;
+        j.member("key\"with\"quotes")?;
+        j.integer(2)?;
         j.object_end()
     });
     assert!(s.contains(r#""key/with/slashes""#));
@@ -154,17 +162,36 @@ fn test_string_with_special_json_chars_as_key() {
 
 #[test]
 fn test_empty_array() {
-    assert_eq!(ser!(|j| { j.array_begin()?; j.array_end() }), "[]");
+    assert_eq!(
+        ser!(|j| {
+            j.array_begin()?;
+            j.array_end()
+        }),
+        "[]"
+    );
 }
 
 #[test]
 fn test_empty_object() {
-    assert_eq!(ser!(|j| { j.object_begin()?; j.object_end() }), "{}");
+    assert_eq!(
+        ser!(|j| {
+            j.object_begin()?;
+            j.object_end()
+        }),
+        "{}"
+    );
 }
 
 #[test]
 fn test_array_single() {
-    assert_eq!(ser!(|j| { j.array_begin()?; j.integer(42)?; j.array_end() }), "[42]");
+    assert_eq!(
+        ser!(|j| {
+            j.array_begin()?;
+            j.integer(42)?;
+            j.array_end()
+        }),
+        "[42]"
+    );
 }
 
 #[test]
@@ -184,8 +211,10 @@ fn test_array_mixed_types() {
 fn test_object() {
     let s = ser!(|j| {
         j.object_begin()?;
-        j.member("x")?; j.integer(1)?;
-        j.member("y")?; j.integer(2)?;
+        j.member("x")?;
+        j.integer(1)?;
+        j.member("y")?;
+        j.integer(2)?;
         j.object_end()
     });
     assert_eq!(s, r#"{"x":1,"y":2}"#);
@@ -197,8 +226,10 @@ fn test_nested_array_of_objects() {
         j.array_begin()?;
         for i in 0i64..3 {
             j.object_begin()?;
-            j.member("i")?; j.integer(i)?;
-            j.member("sq")?; j.integer(i * i)?;
+            j.member("i")?;
+            j.integer(i)?;
+            j.member("sq")?;
+            j.integer(i * i)?;
             j.object_end()?;
         }
         j.array_end()
@@ -232,7 +263,8 @@ fn test_deeply_nested_object() {
         j.object_begin()?;
         j.member("c")?;
         j.object_begin()?;
-        j.member("d")?; j.integer(42)?;
+        j.member("d")?;
+        j.integer(42)?;
         j.object_end()?;
         j.object_end()?;
         j.object_end()?;
@@ -249,17 +281,24 @@ fn test_recursive_tree_serialize() {
     //         2   3
     //        / \
     //       4   5
-    fn write_node(j: &mut Serializer<&mut SliceWriter<'_>, 32>, v: i64, left: Option<(i64, i64, i64)>, right: Option<i64>)
-        -> Result<(), SerializeError<WriteError>>
-    {
+    fn write_node(
+        j: &mut Serializer<&mut SliceWriter<'_>, 32>,
+        v: i64,
+        left: Option<(i64, i64, i64)>,
+        right: Option<i64>,
+    ) -> Result<(), SerializeError<WriteError>> {
         j.object_begin()?;
-        j.member("v")?; j.integer(v)?;
+        j.member("v")?;
+        j.integer(v)?;
         j.member("l")?;
         if let Some((lv, ll, lr)) = left {
             j.object_begin()?;
-            j.member("v")?; j.integer(lv)?;
-            j.member("l")?; j.integer(ll)?;
-            j.member("r")?; j.integer(lr)?;
+            j.member("v")?;
+            j.integer(lv)?;
+            j.member("l")?;
+            j.integer(ll)?;
+            j.member("r")?;
+            j.integer(lr)?;
             j.object_end()?;
         } else {
             j.null()?;
@@ -274,9 +313,7 @@ fn test_recursive_tree_serialize() {
     }
 
     let mut buf = [0u8; 512];
-    let s = do_serialize::<32, _>(&mut buf, 0, |j| {
-        write_node(j, 1, Some((2, 4, 5)), Some(3))
-    });
+    let s = do_serialize::<32, _>(&mut buf, 0, |j| write_node(j, 1, Some((2, 4, 5)), Some(3)));
     assert_eq!(s, r#"{"v":1,"l":{"v":2,"l":4,"r":5},"r":3}"#);
 }
 
@@ -286,12 +323,14 @@ fn test_recursive_tree_serialize() {
 
 #[test]
 fn test_pretty_print_2space() {
-    let s = ser!(pp=2, |j: &mut Serializer<&mut SliceWriter<'_>, 32>| {
+    let s = ser!(pp = 2, |j: &mut Serializer<&mut SliceWriter<'_>, 32>| {
         j.object_begin()?;
-        j.member("a")?; j.integer(1)?;
+        j.member("a")?;
+        j.integer(1)?;
         j.member("b")?;
         j.array_begin()?;
-        j.integer(2)?; j.integer(3)?;
+        j.integer(2)?;
+        j.integer(3)?;
         j.array_end()?;
         j.object_end()
     });
@@ -300,15 +339,19 @@ fn test_pretty_print_2space() {
 
 #[test]
 fn test_pretty_print_4space() {
-    let s = ser!(pp=4, |j: &mut Serializer<&mut SliceWriter<'_>, 32>| {
+    let s = ser!(pp = 4, |j: &mut Serializer<&mut SliceWriter<'_>, 32>| {
         j.array_begin()?;
         j.object_begin()?;
-        j.member("name")?; j.string("Alice")?;
-        j.member("age")?;  j.integer(30)?;
+        j.member("name")?;
+        j.string("Alice")?;
+        j.member("age")?;
+        j.integer(30)?;
         j.object_end()?;
         j.object_begin()?;
-        j.member("name")?; j.string("Bob")?;
-        j.member("age")?;  j.integer(25)?;
+        j.member("name")?;
+        j.string("Bob")?;
+        j.member("age")?;
+        j.integer(25)?;
         j.object_end()?;
         j.array_end()
     });
@@ -329,10 +372,14 @@ fn test_pretty_print_4space() {
 
 #[test]
 fn test_pretty_print_empty_containers() {
-    let s = ser!(pp=2, |j: &mut Serializer<&mut SliceWriter<'_>, 32>| {
+    let s = ser!(pp = 2, |j: &mut Serializer<&mut SliceWriter<'_>, 32>| {
         j.object_begin()?;
-        j.member("arr")?; j.array_begin()?;  j.array_end()?;
-        j.member("obj")?; j.object_begin()?; j.object_end()?;
+        j.member("arr")?;
+        j.array_begin()?;
+        j.array_end()?;
+        j.member("obj")?;
+        j.object_begin()?;
+        j.object_end()?;
         j.object_end()
     });
     assert_eq!(s, "{\n  \"arr\": [],\n  \"obj\": {}\n}");
@@ -347,7 +394,10 @@ fn test_buffer_full_error() {
     let mut buf = [0u8; 3]; // too small for "null"
     let mut w = SliceWriter::new(&mut buf);
     let mut json: Serializer<_, 32> = Serializer::new(&mut w);
-    assert!(matches!(json.null(), Err(SerializeError::Write(WriteError::BufferFull))));
+    assert!(matches!(
+        json.null(),
+        Err(SerializeError::Write(WriteError::BufferFull))
+    ));
 }
 
 #[test]
@@ -359,7 +409,10 @@ fn test_buffer_full_mid_object() {
         j.member("x")?;
         j.integer(12345) // this should overflow the 6-byte buffer
     });
-    assert!(matches!(result, Err(SerializeError::Write(WriteError::BufferFull))));
+    assert!(matches!(
+        result,
+        Err(SerializeError::Write(WriteError::BufferFull))
+    ));
 }
 
 #[test]
@@ -368,7 +421,10 @@ fn test_member_outside_object() {
     let mut buf = [0u8; 64];
     let mut w = SliceWriter::new(&mut buf);
     let mut json: Serializer<_, 32> = Serializer::new(&mut w);
-    assert!(matches!(json.member("x"), Err(SerializeError::InvalidState)));
+    assert!(matches!(
+        json.member("x"),
+        Err(SerializeError::InvalidState)
+    ));
 }
 
 #[test]
@@ -400,7 +456,7 @@ fn test_depth_exceeded() {
         j.array_begin()?; // depth 1
         j.array_begin()?; // depth 2
         j.array_begin()?; // depth 3
-        j.array_begin()   // depth 4 → DepthExceeded
+        j.array_begin() // depth 4 → DepthExceeded
     });
     assert!(matches!(result, Err(SerializeError::DepthExceeded)));
 }
@@ -411,12 +467,12 @@ fn test_depth_exceeded() {
 
 #[test]
 fn test_serialize_trait_primitives() {
-    assert_eq!(ser!(|j| true.serialize(j)),   "true");
-    assert_eq!(ser!(|j| false.serialize(j)),  "false");
-    assert_eq!(ser!(|j| 42u32.serialize(j)),  "42");
+    assert_eq!(ser!(|j| true.serialize(j)), "true");
+    assert_eq!(ser!(|j| false.serialize(j)), "false");
+    assert_eq!(ser!(|j| 42u32.serialize(j)), "42");
     assert_eq!(ser!(|j| (-1i8).serialize(j)), "-1");
-    assert_eq!(ser!(|j| "hi".serialize(j)),   "\"hi\"");
-    assert_eq!(ser!(|j| ().serialize(j)),      "null");
+    assert_eq!(ser!(|j| "hi".serialize(j)), "\"hi\"");
+    assert_eq!(ser!(|j| ().serialize(j)), "null");
 }
 
 #[test]
@@ -448,53 +504,94 @@ fn test_parse_null() {
 
 #[test]
 fn test_parse_bool() {
-    assert!( Parser::new(b"true",  &mut []).boolean().unwrap());
+    assert!(Parser::new(b"true", &mut []).boolean().unwrap());
     assert!(!Parser::new(b"false", &mut []).boolean().unwrap());
 }
 
 #[test]
 fn test_parse_number_str_variants() {
-    assert_eq!(Parser::new(b"0",     &mut []).number_str().unwrap(), "0");
-    assert_eq!(Parser::new(b"3.14",  &mut []).number_str().unwrap(), "3.14");
-    assert_eq!(Parser::new(b"-42",   &mut []).number_str().unwrap(), "-42");
-    assert_eq!(Parser::new(b"1e10",  &mut []).number_str().unwrap(), "1e10");
-    assert_eq!(Parser::new(b"1.5e-3",&mut []).number_str().unwrap(), "1.5e-3");
-    assert_eq!(Parser::new(b"-0.0",  &mut []).number_str().unwrap(), "-0.0");
-    assert_eq!(Parser::new(b"1E+2",  &mut []).number_str().unwrap(), "1E+2");
+    assert_eq!(Parser::new(b"0", &mut []).number_str().unwrap(), "0");
+    assert_eq!(Parser::new(b"3.14", &mut []).number_str().unwrap(), "3.14");
+    assert_eq!(Parser::new(b"-42", &mut []).number_str().unwrap(), "-42");
+    assert_eq!(Parser::new(b"1e10", &mut []).number_str().unwrap(), "1e10");
+    assert_eq!(
+        Parser::new(b"1.5e-3", &mut []).number_str().unwrap(),
+        "1.5e-3"
+    );
+    assert_eq!(Parser::new(b"-0.0", &mut []).number_str().unwrap(), "-0.0");
+    assert_eq!(Parser::new(b"1E+2", &mut []).number_str().unwrap(), "1E+2");
 }
 
 #[test]
 fn test_parse_string_escapes() {
     // All supported escape sequences
-    assert_eq!(Parser::new(b"\"\\b\"", &mut [0u8; 8]).string().unwrap(), "\x08");
-    assert_eq!(Parser::new(b"\"\\t\"", &mut [0u8; 8]).string().unwrap(), "\t");
-    assert_eq!(Parser::new(b"\"\\n\"", &mut [0u8; 8]).string().unwrap(), "\n");
-    assert_eq!(Parser::new(b"\"\\r\"", &mut [0u8; 8]).string().unwrap(), "\r");
-    assert_eq!(Parser::new(b"\"\\f\"", &mut [0u8; 8]).string().unwrap(), "\x0C");
+    assert_eq!(
+        Parser::new(b"\"\\b\"", &mut [0u8; 8]).string().unwrap(),
+        "\x08"
+    );
+    assert_eq!(
+        Parser::new(b"\"\\t\"", &mut [0u8; 8]).string().unwrap(),
+        "\t"
+    );
+    assert_eq!(
+        Parser::new(b"\"\\n\"", &mut [0u8; 8]).string().unwrap(),
+        "\n"
+    );
+    assert_eq!(
+        Parser::new(b"\"\\r\"", &mut [0u8; 8]).string().unwrap(),
+        "\r"
+    );
+    assert_eq!(
+        Parser::new(b"\"\\f\"", &mut [0u8; 8]).string().unwrap(),
+        "\x0C"
+    );
     assert!(Parser::new(b"\"\\v\"", &mut [0u8; 8]).string().is_err());
-    assert_eq!(Parser::new(b"\"\\\\\"", &mut [0u8; 8]).string().unwrap(), "\\");
-    assert_eq!(Parser::new(b"\"\\\"\"", &mut [0u8; 8]).string().unwrap(), "\"");
-    assert_eq!(Parser::new(b"\"\\/\"", &mut [0u8; 8]).string().unwrap(), "/");
+    assert_eq!(
+        Parser::new(b"\"\\\\\"", &mut [0u8; 8]).string().unwrap(),
+        "\\"
+    );
+    assert_eq!(
+        Parser::new(b"\"\\\"\"", &mut [0u8; 8]).string().unwrap(),
+        "\""
+    );
+    assert_eq!(
+        Parser::new(b"\"\\/\"", &mut [0u8; 8]).string().unwrap(),
+        "/"
+    );
 }
 
 #[test]
 fn test_parse_string_multiple_escapes() {
     // "a\nb\tc"
     assert_eq!(
-        Parser::new(b"\"a\\nb\\tc\"", &mut [0u8; 16]).string().unwrap(),
+        Parser::new(b"\"a\\nb\\tc\"", &mut [0u8; 16])
+            .string()
+            .unwrap(),
         "a\nb\tc"
     );
     // "\"quoted\""
     assert_eq!(
-        Parser::new(b"\"\\\"quoted\\\"\"", &mut [0u8; 16]).string().unwrap(),
+        Parser::new(b"\"\\\"quoted\\\"\"", &mut [0u8; 16])
+            .string()
+            .unwrap(),
         "\"quoted\""
     );
 }
 
 #[test]
 fn test_parse_string_utf8() {
-    assert_eq!(Parser::new("\"café\"".as_bytes(), &mut [0u8; 16]).string().unwrap(), "café");
-    assert_eq!(Parser::new("\"日本\"".as_bytes(), &mut [0u8; 16]).string().unwrap(), "日本");
+    assert_eq!(
+        Parser::new("\"café\"".as_bytes(), &mut [0u8; 16])
+            .string()
+            .unwrap(),
+        "café"
+    );
+    assert_eq!(
+        Parser::new("\"日本\"".as_bytes(), &mut [0u8; 16])
+            .string()
+            .unwrap(),
+        "日本"
+    );
 }
 
 #[test]
@@ -549,7 +646,7 @@ fn test_parse_array_of_objects() {
             match key {
                 "a" => a = j.integer().unwrap(),
                 "b" => b = j.integer().unwrap(),
-                _   => panic!("unexpected key"),
+                _ => panic!("unexpected key"),
             }
         }
         j.object_end().unwrap();
@@ -615,7 +712,9 @@ fn test_parse_null_values_in_object() {
     while let Some(key) = j.member().unwrap() {
         match key {
             "a" => j.null().unwrap(),
-            "b" => { j.number_str().unwrap(); }
+            "b" => {
+                j.number_str().unwrap();
+            }
             _ => panic!(),
         }
     }
@@ -661,18 +760,14 @@ fn test_parse_object_single_field() {
 #[derive(Debug, PartialEq)]
 struct Node {
     value: i64,
-    left:  i32,  // -1 = null, ≥0 = index into arena
+    left: i32, // -1 = null, ≥0 = index into arena
     right: i32,
 }
 
 /// Parse a node or null from the current position.
 /// Returns the arena index of the newly parsed node, or -1 for null.
 /// `arena` is a pre-allocated slice, `count` is how many nodes are used.
-fn parse_node(
-    j: &mut Parser<'_, '_>,
-    arena: &mut [Node; 16],
-    count: &mut usize,
-) -> i32 {
+fn parse_node(j: &mut Parser<'_, '_>, arena: &mut [Node; 16], count: &mut usize) -> i32 {
     if j.is_null_ahead() {
         j.null().unwrap();
         return -1;
@@ -686,9 +781,9 @@ fn parse_node(
     while let Some(key) = j.member().unwrap() {
         match key {
             "v" => value = j.integer().unwrap(),
-            "l" => left  = parse_node(j, arena, count),
+            "l" => left = parse_node(j, arena, count),
             "r" => right = parse_node(j, arena, count),
-            _   => panic!("unexpected tree field: {key}"),
+            _ => panic!("unexpected tree field: {key}"),
         }
     }
     j.object_end().unwrap();
@@ -705,7 +800,11 @@ fn test_parse_recursive_tree() {
     //      4   5
     let src = br#"{"v":1,"l":{"v":2,"l":{"v":4,"l":null,"r":null},"r":{"v":5,"l":null,"r":null}},"r":{"v":3,"l":null,"r":null}}"#;
     let mut j = Parser::new(src, &mut []);
-    let mut arena = core::array::from_fn(|_| Node { value: 0, left: -1, right: -1 });
+    let mut arena = core::array::from_fn(|_| Node {
+        value: 0,
+        left: -1,
+        right: -1,
+    });
     let mut count = 0usize;
     let root = parse_node(&mut j, &mut arena, &mut count);
 
@@ -728,7 +827,10 @@ fn test_parse_recursive_list() {
     let mut j = Parser::new(src, &mut []);
 
     fn parse_list(j: &mut Parser<'_, '_>, out: &mut [i64; 8], n: &mut usize) {
-        if j.is_null_ahead() { j.null().unwrap(); return; }
+        if j.is_null_ahead() {
+            j.null().unwrap();
+            return;
+        }
         j.object_begin().unwrap();
         while let Some(key) = j.member().unwrap() {
             match key {
@@ -765,30 +867,31 @@ fn test_lookahead_does_not_advance() {
 
 #[test]
 fn test_lookahead_all_types() {
-    assert!( Parser::new(b"null",  &mut []).is_null_ahead());
-    assert!( Parser::new(b"true",  &mut []).is_bool_ahead());
-    assert!( Parser::new(b"false", &mut []).is_bool_ahead());
-    assert!( Parser::new(b"42",    &mut []).is_number_ahead());
-    assert!( Parser::new(b"\"hi\"",&mut []).is_string_ahead());
-    assert!( Parser::new(b"[1]",   &mut []).is_array_ahead());
-    assert!( Parser::new(b"{\"a\":1}", &mut []).is_object_ahead());
+    assert!(Parser::new(b"null", &mut []).is_null_ahead());
+    assert!(Parser::new(b"true", &mut []).is_bool_ahead());
+    assert!(Parser::new(b"false", &mut []).is_bool_ahead());
+    assert!(Parser::new(b"42", &mut []).is_number_ahead());
+    assert!(Parser::new(b"\"hi\"", &mut []).is_string_ahead());
+    assert!(Parser::new(b"[1]", &mut []).is_array_ahead());
+    assert!(Parser::new(b"{\"a\":1}", &mut []).is_object_ahead());
     // Negative checks
-    assert!(!Parser::new(b"null",  &mut []).is_bool_ahead());
-    assert!(!Parser::new(b"42",    &mut []).is_string_ahead());
-    assert!(!Parser::new(b"true",  &mut []).is_null_ahead());
+    assert!(!Parser::new(b"null", &mut []).is_bool_ahead());
+    assert!(!Parser::new(b"42", &mut []).is_string_ahead());
+    assert!(!Parser::new(b"true", &mut []).is_null_ahead());
     assert!(!Parser::new(b"\"s\"", &mut []).is_number_ahead());
 }
 
 #[test]
 fn test_lookahead_to_branch_on_type() {
     // Use lookahead to handle a field that can be either number or null
-    let src_num  = b"42";
+    let src_num = b"42";
     let src_null = b"null";
 
     {
         let mut j = Parser::new(src_num, &mut []);
         let val: Option<i64> = if j.is_null_ahead() {
-            j.null().unwrap(); None
+            j.null().unwrap();
+            None
         } else {
             Some(j.number_str().unwrap().parse().unwrap())
         };
@@ -797,7 +900,8 @@ fn test_lookahead_to_branch_on_type() {
     {
         let mut j = Parser::new(src_null, &mut []);
         let val: Option<i64> = if j.is_null_ahead() {
-            j.null().unwrap(); None
+            j.null().unwrap();
+            None
         } else {
             Some(j.number_str().unwrap().parse().unwrap())
         };
@@ -809,22 +913,22 @@ fn test_lookahead_to_branch_on_type() {
 // ---- Deserializer: error cases with kind and offset ----
 // ============================================================
 
-
 // Simpler: individual error tests with inline logic.
 
 #[test]
 fn test_error_unexpected_eof_in_object() {
-    let src = b"{\"x\":";  // truncated after colon
+    let src = b"{\"x\":"; // truncated after colon
     let mut buf = [0u8; 16];
     let mut j = Parser::new(src, &mut buf);
     j.object_begin().unwrap();
     j.member().unwrap(); // key "x"
-    // Trying to read a value hits EOF
+                         // Trying to read a value hits EOF
     let err = j.number_str().unwrap_err();
     assert!(
         matches!(err.kind, ParseErrorKind::UnexpectedEof)
-        || matches!(err.kind, ParseErrorKind::UnexpectedToken { .. }),
-        "expected EOF or unexpected token, got {:?}", err.kind
+            || matches!(err.kind, ParseErrorKind::UnexpectedToken { .. }),
+        "expected EOF or unexpected token, got {:?}",
+        err.kind
     );
 }
 
@@ -834,7 +938,7 @@ fn test_error_unexpected_eof_empty() {
     let err = Parser::new(src, &mut []).null().unwrap_err();
     assert!(
         matches!(err.kind, ParseErrorKind::UnexpectedEof)
-        || matches!(err.kind, ParseErrorKind::UnexpectedToken { .. })
+            || matches!(err.kind, ParseErrorKind::UnexpectedToken { .. })
     );
 }
 
@@ -848,12 +952,13 @@ fn test_error_unexpected_eof_in_string() {
 
 #[test]
 fn test_error_invalid_escape() {
-    let src = b"\"\\q\"";  // \q is not a valid escape
+    let src = b"\"\\q\""; // \q is not a valid escape
     let mut buf = [0u8; 16];
     let err = Parser::new(src, &mut buf).string().unwrap_err();
     assert!(
         matches!(err.kind, ParseErrorKind::InvalidEscape(b'q')),
-        "expected InvalidEscape('q'), got {:?}", err.kind
+        "expected InvalidEscape('q'), got {:?}",
+        err.kind
     );
 }
 
@@ -868,7 +973,11 @@ fn test_error_invalid_escape_offset() {
     let err = Parser::new(src, &mut buf).string().unwrap_err();
     assert!(matches!(err.kind, ParseErrorKind::InvalidEscape(b'q')));
     // offset 3 = the 'q' byte
-    assert_eq!(err.offset, 3, "expected offset 3 for 'q', got {}", err.offset);
+    assert_eq!(
+        err.offset, 3,
+        "expected offset 3 for 'q', got {}",
+        err.offset
+    );
 }
 
 #[test]
@@ -884,8 +993,15 @@ fn test_error_wrong_type_number_expected() {
     j.member().unwrap(); // key "x"
     let err = j.number_str().unwrap_err();
     assert!(
-        matches!(err.kind, ParseErrorKind::UnexpectedToken { expected: "number", .. }),
-        "got {:?}", err.kind
+        matches!(
+            err.kind,
+            ParseErrorKind::UnexpectedToken {
+                expected: "number",
+                ..
+            }
+        ),
+        "got {:?}",
+        err.kind
     );
     // The string "oops" starts at offset 5
     assert_eq!(err.offset, 5);
@@ -896,8 +1012,15 @@ fn test_error_wrong_type_bool_expected() {
     let src = b"42";
     let err = Parser::new(src, &mut []).boolean().unwrap_err();
     assert!(
-        matches!(err.kind, ParseErrorKind::UnexpectedToken { expected: "boolean", .. }),
-        "got {:?}", err.kind
+        matches!(
+            err.kind,
+            ParseErrorKind::UnexpectedToken {
+                expected: "boolean",
+                ..
+            }
+        ),
+        "got {:?}",
+        err.kind
     );
     assert_eq!(err.offset, 0);
 }
@@ -907,8 +1030,12 @@ fn test_error_wrong_type_object_expected() {
     let src = b"[1,2]";
     let err = Parser::new(src, &mut []).object_begin().unwrap_err();
     assert!(
-        matches!(err.kind, ParseErrorKind::UnexpectedToken { expected: "{", .. }),
-        "got {:?}", err.kind
+        matches!(
+            err.kind,
+            ParseErrorKind::UnexpectedToken { expected: "{", .. }
+        ),
+        "got {:?}",
+        err.kind
     );
     assert_eq!(err.offset, 0);
 }
@@ -918,8 +1045,12 @@ fn test_error_wrong_type_array_expected() {
     let src = b"{\"a\":1}";
     let err = Parser::new(src, &mut []).array_begin().unwrap_err();
     assert!(
-        matches!(err.kind, ParseErrorKind::UnexpectedToken { expected: "[", .. }),
-        "got {:?}", err.kind
+        matches!(
+            err.kind,
+            ParseErrorKind::UnexpectedToken { expected: "[", .. }
+        ),
+        "got {:?}",
+        err.kind
     );
     assert_eq!(err.offset, 0);
 }
@@ -933,19 +1064,24 @@ fn test_error_unexpected_token_in_object() {
     j.object_begin().unwrap();
     let err = j.member().unwrap_err();
     assert!(
-        matches!(err.kind, ParseErrorKind::UnexpectedToken { expected: ":", .. }),
-        "got {:?}", err.kind
+        matches!(
+            err.kind,
+            ParseErrorKind::UnexpectedToken { expected: ":", .. }
+        ),
+        "got {:?}",
+        err.kind
     );
 }
 
 #[test]
 fn test_error_invalid_token() {
-    let src = b"xyz";  // not a valid JSON token
+    let src = b"xyz"; // not a valid JSON token
     let err = Parser::new(src, &mut []).boolean().unwrap_err();
     // This should produce UnexpectedToken or a similar error
     assert!(
         matches!(err.kind, ParseErrorKind::UnexpectedToken { .. }),
-        "got {:?}", err.kind
+        "got {:?}",
+        err.kind
     );
 }
 
@@ -971,7 +1107,13 @@ fn test_error_offset_in_array() {
     j.number_str().unwrap(); // "1" ok
     j.array_item().unwrap();
     let err = j.number_str().unwrap_err(); // "oops" is not a number
-    assert!(matches!(err.kind, ParseErrorKind::UnexpectedToken { expected: "number", .. }));
+    assert!(matches!(
+        err.kind,
+        ParseErrorKind::UnexpectedToken {
+            expected: "number",
+            ..
+        }
+    ));
     assert_eq!(err.offset, 3); // '"' at index 3
 }
 
@@ -997,9 +1139,12 @@ fn test_roundtrip_object() {
         let mut w = SliceWriter::new(&mut out_buf);
         let mut json: Serializer<_, 32> = Serializer::new(&mut w);
         json.object_begin().unwrap();
-            json.member("name").unwrap();   json.string("Alice").unwrap();
-            json.member("age").unwrap();    json.integer(30).unwrap();
-            json.member("active").unwrap(); json.boolean(true).unwrap();
+        json.member("name").unwrap();
+        json.string("Alice").unwrap();
+        json.member("age").unwrap();
+        json.integer(30).unwrap();
+        json.member("active").unwrap();
+        json.boolean(true).unwrap();
         json.object_end().unwrap();
         w_len = w.pos();
     }
@@ -1007,7 +1152,8 @@ fn test_roundtrip_object() {
     let mut str_buf = [0u8; 64];
     let mut json = Parser::new(&out_buf[..w_len], &mut str_buf);
     json.object_begin().unwrap();
-    let mut name_buf = [0u8; 16]; let mut name_len = 0;
+    let mut name_buf = [0u8; 16];
+    let mut name_len = 0;
     let mut age = 0i64;
     let mut active = false;
     while let Some(key) = json.member().unwrap() {
@@ -1017,9 +1163,13 @@ fn test_roundtrip_object() {
                 name_len = s.len();
                 name_buf[..name_len].copy_from_slice(s.as_bytes());
             }
-            "age"    => { age    = json.number_str().unwrap().parse().unwrap(); }
-            "active" => { active = json.boolean().unwrap(); }
-            _        => panic!("unexpected key"),
+            "age" => {
+                age = json.number_str().unwrap().parse().unwrap();
+            }
+            "active" => {
+                active = json.boolean().unwrap();
+            }
+            _ => panic!("unexpected key"),
         }
     }
     json.object_end().unwrap();
@@ -1037,7 +1187,9 @@ fn test_roundtrip_array_of_numbers() {
         let mut w = SliceWriter::new(&mut out);
         let mut json: Serializer<_, 32> = Serializer::new(&mut w);
         json.array_begin().unwrap();
-        for &n in &nums { json.integer(n).unwrap(); }
+        for &n in &nums {
+            json.integer(n).unwrap();
+        }
         json.array_end().unwrap();
         w_len = w.pos();
     }
@@ -1062,14 +1214,18 @@ fn test_roundtrip_nested_structure() {
         let mut w = SliceWriter::new(&mut out);
         let mut json: Serializer<_, 32> = Serializer::new(&mut w);
         json.object_begin().unwrap();
-            json.member("matrix").unwrap(); json.array_begin().unwrap();
-            for row in [[1i64, 2], [3, 4]] {
-                json.array_begin().unwrap();
-                for v in row { json.integer(v).unwrap(); }
-                json.array_end().unwrap();
+        json.member("matrix").unwrap();
+        json.array_begin().unwrap();
+        for row in [[1i64, 2], [3, 4]] {
+            json.array_begin().unwrap();
+            for v in row {
+                json.integer(v).unwrap();
             }
             json.array_end().unwrap();
-            json.member("label").unwrap(); json.string("grid").unwrap();
+        }
+        json.array_end().unwrap();
+        json.member("label").unwrap();
+        json.string("grid").unwrap();
         json.object_end().unwrap();
         w_len = w.pos();
     }
@@ -1078,7 +1234,8 @@ fn test_roundtrip_nested_structure() {
     let mut j = Parser::new(&out[..w_len], &mut buf);
     j.object_begin().unwrap();
     let mut matrix = [[0i64; 2]; 2];
-    let mut label_buf = [0u8; 8]; let mut label_len = 0;
+    let mut label_buf = [0u8; 8];
+    let mut label_len = 0;
     while let Some(key) = j.member().unwrap() {
         match key {
             "matrix" => {
@@ -1115,19 +1272,46 @@ fn test_roundtrip_nested_structure() {
 
 #[test]
 fn test_deserialize_bool() {
-    assert_eq!(bool::deserialize(&mut Parser::new(b"true",  &mut [])).unwrap(), true);
-    assert_eq!(bool::deserialize(&mut Parser::new(b"false", &mut [])).unwrap(), false);
+    assert_eq!(
+        bool::deserialize(&mut Parser::new(b"true", &mut [])).unwrap(),
+        true
+    );
+    assert_eq!(
+        bool::deserialize(&mut Parser::new(b"false", &mut [])).unwrap(),
+        false
+    );
 }
 
 #[test]
 fn test_deserialize_integers() {
-    assert_eq!(i64::deserialize(&mut Parser::new(b"42",   &mut [])).unwrap(), 42i64);
-    assert_eq!(i64::deserialize(&mut Parser::new(b"-1",   &mut [])).unwrap(), -1i64);
-    assert_eq!(u32::deserialize(&mut Parser::new(b"255",  &mut [])).unwrap(), 255u32);
-    assert_eq!(i8::deserialize( &mut Parser::new(b"-128", &mut [])).unwrap(), i8::MIN);
-    assert_eq!(i8::deserialize( &mut Parser::new(b"127",  &mut [])).unwrap(), i8::MAX);
-    assert_eq!(u8::deserialize( &mut Parser::new(b"0",    &mut [])).unwrap(), 0u8);
-    assert_eq!(u8::deserialize( &mut Parser::new(b"255",  &mut [])).unwrap(), 255u8);
+    assert_eq!(
+        i64::deserialize(&mut Parser::new(b"42", &mut [])).unwrap(),
+        42i64
+    );
+    assert_eq!(
+        i64::deserialize(&mut Parser::new(b"-1", &mut [])).unwrap(),
+        -1i64
+    );
+    assert_eq!(
+        u32::deserialize(&mut Parser::new(b"255", &mut [])).unwrap(),
+        255u32
+    );
+    assert_eq!(
+        i8::deserialize(&mut Parser::new(b"-128", &mut [])).unwrap(),
+        i8::MIN
+    );
+    assert_eq!(
+        i8::deserialize(&mut Parser::new(b"127", &mut [])).unwrap(),
+        i8::MAX
+    );
+    assert_eq!(
+        u8::deserialize(&mut Parser::new(b"0", &mut [])).unwrap(),
+        0u8
+    );
+    assert_eq!(
+        u8::deserialize(&mut Parser::new(b"255", &mut [])).unwrap(),
+        255u8
+    );
 }
 
 #[test]
@@ -1139,10 +1323,22 @@ fn test_deserialize_integer_overflow() {
 
 #[test]
 fn test_deserialize_option() {
-    assert_eq!(Option::<bool>::deserialize(&mut Parser::new(b"null",  &mut [])).unwrap(), None);
-    assert_eq!(Option::<bool>::deserialize(&mut Parser::new(b"false", &mut [])).unwrap(), Some(false));
-    assert_eq!(Option::<i64>::deserialize( &mut Parser::new(b"null",  &mut [])).unwrap(), None);
-    assert_eq!(Option::<i64>::deserialize( &mut Parser::new(b"99",    &mut [])).unwrap(), Some(99));
+    assert_eq!(
+        Option::<bool>::deserialize(&mut Parser::new(b"null", &mut [])).unwrap(),
+        None
+    );
+    assert_eq!(
+        Option::<bool>::deserialize(&mut Parser::new(b"false", &mut [])).unwrap(),
+        Some(false)
+    );
+    assert_eq!(
+        Option::<i64>::deserialize(&mut Parser::new(b"null", &mut [])).unwrap(),
+        None
+    );
+    assert_eq!(
+        Option::<i64>::deserialize(&mut Parser::new(b"99", &mut [])).unwrap(),
+        Some(99)
+    );
 }
 
 // ============================================================
@@ -1151,10 +1347,10 @@ fn test_deserialize_option() {
 
 #[test]
 fn test_f64_serialize() {
-    assert_eq!(ser!(|s| 1.5f64.serialize(s)),   "1.5");
+    assert_eq!(ser!(|s| 1.5f64.serialize(s)), "1.5");
     assert_eq!(ser!(|s| (-3.0f64).serialize(s)), "-3");
-    assert_eq!(ser!(|s| 0.0f64.serialize(s)),   "0");
-    assert_eq!(ser!(|s| 1e10f64.serialize(s)),  "10000000000");
+    assert_eq!(ser!(|s| 0.0f64.serialize(s)), "0");
+    assert_eq!(ser!(|s| 1e10f64.serialize(s)), "10000000000");
     assert_eq!(ser!(|s| 1.23e-4f64.serialize(s)), "0.000123");
 }
 
@@ -1178,10 +1374,22 @@ fn test_float_non_finite_error() {
 #[test]
 fn test_f64_deserialize() {
     let mut buf = [0u8; 8];
-    assert_eq!(f64::deserialize(&mut Parser::new(b"1.5",  &mut buf)).unwrap(), 1.5);
-    assert_eq!(f64::deserialize(&mut Parser::new(b"-3.0", &mut buf)).unwrap(), -3.0);
-    assert_eq!(f64::deserialize(&mut Parser::new(b"0",    &mut buf)).unwrap(), 0.0);
-    assert_eq!(f64::deserialize(&mut Parser::new(b"1e2",  &mut buf)).unwrap(), 100.0);
+    assert_eq!(
+        f64::deserialize(&mut Parser::new(b"1.5", &mut buf)).unwrap(),
+        1.5
+    );
+    assert_eq!(
+        f64::deserialize(&mut Parser::new(b"-3.0", &mut buf)).unwrap(),
+        -3.0
+    );
+    assert_eq!(
+        f64::deserialize(&mut Parser::new(b"0", &mut buf)).unwrap(),
+        0.0
+    );
+    assert_eq!(
+        f64::deserialize(&mut Parser::new(b"1e2", &mut buf)).unwrap(),
+        100.0
+    );
 }
 
 #[test]
@@ -1196,8 +1404,10 @@ fn test_f64_roundtrip() {
     for v in [0.0, 1.0, -1.0, 0.5, 1.23456789, -9999.125, 1e15] {
         let json = nanojson::stringify(&v).unwrap();
         let back: f64 = nanojson::parse(&json).unwrap();
-        assert!((back - v).abs() <= v.abs() * 1e-10 + 1e-300,
-            "{v} -> {json} -> {back}");
+        assert!(
+            (back - v).abs() <= v.abs() * 1e-10 + 1e-300,
+            "{v} -> {json} -> {back}"
+        );
     }
 }
 
@@ -1252,8 +1462,14 @@ fn test_vec_roundtrip() {
 #[cfg(feature = "alloc")]
 #[test]
 fn test_box_serialize() {
-    assert_eq!(nanojson::stringify(&std::boxed::Box::new(42i64)).unwrap(), "42");
-    assert_eq!(nanojson::stringify(&std::boxed::Box::new(true)).unwrap(), "true");
+    assert_eq!(
+        nanojson::stringify(&std::boxed::Box::new(42i64)).unwrap(),
+        "42"
+    );
+    assert_eq!(
+        nanojson::stringify(&std::boxed::Box::new(true)).unwrap(),
+        "true"
+    );
 }
 
 #[cfg(feature = "alloc")]
@@ -1299,8 +1515,7 @@ fn test_btreemap_deserialize() {
 #[cfg(feature = "alloc")]
 #[test]
 fn test_btreemap_empty() {
-    let m: std::collections::BTreeMap<std::string::String, i64> =
-        nanojson::parse("{}").unwrap();
+    let m: std::collections::BTreeMap<std::string::String, i64> = nanojson::parse("{}").unwrap();
     assert!(m.is_empty());
 }
 
@@ -1358,8 +1573,7 @@ fn test_hashmap_roundtrip() {
     src.insert("x".to_owned(), 1i64);
     src.insert("y".to_owned(), 2i64);
     let json = nanojson::stringify(&src).unwrap();
-    let back: std::collections::HashMap<std::string::String, i64> =
-        nanojson::parse(&json).unwrap();
+    let back: std::collections::HashMap<std::string::String, i64> = nanojson::parse(&json).unwrap();
     assert_eq!(src, back);
 }
 
@@ -1370,40 +1584,40 @@ fn test_hashmap_roundtrip() {
 #[test]
 fn test_fixed_array_deserialize() {
     let mut buf = [0u8; 8];
-    let arr: [i32; 3] = Deserialize::deserialize(
-        &mut Parser::new(b"[1,2,3]", &mut buf)
-    ).unwrap();
+    let arr: [i32; 3] = Deserialize::deserialize(&mut Parser::new(b"[1,2,3]", &mut buf)).unwrap();
     assert_eq!(arr, [1, 2, 3]);
 }
 
 #[test]
 fn test_fixed_array_deserialize_empty() {
     let mut buf = [0u8; 8];
-    let arr: [i32; 0] = Deserialize::deserialize(
-        &mut Parser::new(b"[]", &mut buf)
-    ).unwrap();
+    let arr: [i32; 0] = Deserialize::deserialize(&mut Parser::new(b"[]", &mut buf)).unwrap();
     assert_eq!(arr, []);
 }
 
 #[test]
 fn test_fixed_array_too_short() {
     let mut buf = [0u8; 8];
-    let r: Result<[i32; 3], _> = Deserialize::deserialize(
-        &mut Parser::new(b"[1,2]", &mut buf)
-    );
-    assert!(matches!(r.unwrap_err().kind,
-        ParseErrorKind::UnexpectedToken { expected: "array item", got: "]" }
+    let r: Result<[i32; 3], _> = Deserialize::deserialize(&mut Parser::new(b"[1,2]", &mut buf));
+    assert!(matches!(
+        r.unwrap_err().kind,
+        ParseErrorKind::UnexpectedToken {
+            expected: "array item",
+            got: "]"
+        }
     ));
 }
 
 #[test]
 fn test_fixed_array_too_long() {
     let mut buf = [0u8; 8];
-    let r: Result<[i32; 2], _> = Deserialize::deserialize(
-        &mut Parser::new(b"[1,2,3]", &mut buf)
-    );
-    assert!(matches!(r.unwrap_err().kind,
-        ParseErrorKind::UnexpectedToken { expected: "]", got: "array item" }
+    let r: Result<[i32; 2], _> = Deserialize::deserialize(&mut Parser::new(b"[1,2,3]", &mut buf));
+    assert!(matches!(
+        r.unwrap_err().kind,
+        ParseErrorKind::UnexpectedToken {
+            expected: "]",
+            got: "array item"
+        }
     ));
 }
 
@@ -1431,7 +1645,9 @@ fn test_fixed_array_nested() {
 #[test]
 fn test_arrayvec_serialize() {
     let mut v: arrayvec::ArrayVec<i64, 4> = arrayvec::ArrayVec::new();
-    v.push(1); v.push(2); v.push(3);
+    v.push(1);
+    v.push(2);
+    v.push(3);
     assert_eq!(nanojson::stringify(&v).unwrap(), "[1,2,3]");
 
     let empty: arrayvec::ArrayVec<i64, 4> = arrayvec::ArrayVec::new();
@@ -1456,7 +1672,9 @@ fn test_arrayvec_overflow_error() {
 #[test]
 fn test_arrayvec_roundtrip() {
     let mut src: arrayvec::ArrayVec<i64, 4> = arrayvec::ArrayVec::new();
-    src.push(7); src.push(8); src.push(9);
+    src.push(7);
+    src.push(8);
+    src.push(9);
     let json = nanojson::stringify(&src).unwrap();
     let back: arrayvec::ArrayVec<i64, 4> = nanojson::parse(&json).unwrap();
     assert_eq!(src, back);
@@ -1500,27 +1718,46 @@ fn test_arraystring_roundtrip() {
 fn test_u64_large_values() {
     // Values that would wrap/corrupt if cast to i64
     assert_eq!(ser!(|s| u64::MAX.serialize(s)), "18446744073709551615");
-    assert_eq!(ser!(|s| (i64::MAX as u64 + 1).serialize(s)), "9223372036854775808");
+    assert_eq!(
+        ser!(|s| (i64::MAX as u64 + 1).serialize(s)),
+        "9223372036854775808"
+    );
     assert_eq!(ser!(|s| 0u64.serialize(s)), "0");
 }
 
 #[test]
 fn test_i128_serialize() {
-    assert_eq!(ser!(|s| 0i128.serialize(s)),       "0");
-    assert_eq!(ser!(|s| i128::MAX.serialize(s)),   "170141183460469231731687303715884105727");
-    assert_eq!(ser!(|s| i128::MIN.serialize(s)),   "-170141183460469231731687303715884105728");
-    assert_eq!(ser!(|s| (-1i128).serialize(s)),    "-1");
+    assert_eq!(ser!(|s| 0i128.serialize(s)), "0");
+    assert_eq!(
+        ser!(|s| i128::MAX.serialize(s)),
+        "170141183460469231731687303715884105727"
+    );
+    assert_eq!(
+        ser!(|s| i128::MIN.serialize(s)),
+        "-170141183460469231731687303715884105728"
+    );
+    assert_eq!(ser!(|s| (-1i128).serialize(s)), "-1");
 }
 
 #[test]
 fn test_u128_serialize() {
-    assert_eq!(ser!(|s| 0u128.serialize(s)),     "0");
-    assert_eq!(ser!(|s| u128::MAX.serialize(s)), "340282366920938463463374607431768211455");
+    assert_eq!(ser!(|s| 0u128.serialize(s)), "0");
+    assert_eq!(
+        ser!(|s| u128::MAX.serialize(s)),
+        "340282366920938463463374607431768211455"
+    );
 }
 
 #[test]
 fn test_i128_roundtrip() {
-    for v in [0i128, 1, -1, i128::MAX, i128::MIN, 1_000_000_000_000_000_000_000i128] {
+    for v in [
+        0i128,
+        1,
+        -1,
+        i128::MAX,
+        i128::MIN,
+        1_000_000_000_000_000_000_000i128,
+    ] {
         let mut buf = [0; 64];
         let json = nanojson::stringify_sized(&mut buf, &v).unwrap();
         let back: i128 = nanojson::parse_sized(&mut [0; 8], json).unwrap();
@@ -1561,10 +1798,16 @@ fn test_compact_long_array_expanded() {
     //   line3 (col 2): "eee"
     let json = nanojson::stringify_compact_as(20, 2, |s| {
         s.array_begin()?;
-        for w in ["aaa", "bbb", "ccc", "ddd", "eee"] { s.string(w)?; }
+        for w in ["aaa", "bbb", "ccc", "ddd", "eee"] {
+            s.string(w)?;
+        }
         s.array_end()
-    }).unwrap();
-    assert_eq!(json, "[\n  \"aaa\", \"bbb\",\n  \"ccc\", \"ddd\",\n  \"eee\"\n]");
+    })
+    .unwrap();
+    assert_eq!(
+        json,
+        "[\n  \"aaa\", \"bbb\",\n  \"ccc\", \"ddd\",\n  \"eee\"\n]"
+    );
 }
 
 #[cfg(feature = "std")]
@@ -1579,11 +1822,13 @@ fn test_compact_flow_pack_multiple_per_line() {
         s.array_begin()?;
         for i in 1i64..=6 {
             s.object_begin()?;
-            s.member("id")?; s.integer(i)?;
+            s.member("id")?;
+            s.integer(i)?;
             s.object_end()?;
         }
         s.array_end()
-    }).unwrap();
+    })
+    .unwrap();
     assert_eq!(
         json,
         "[\n  {\"id\": 1}, {\"id\": 2}, {\"id\": 3},\n  {\"id\": 4}, {\"id\": 5}, {\"id\": 6}\n]"
@@ -1597,10 +1842,17 @@ fn test_compact_selective_expansion() {
     // [1,2,3] = 7 bytes ≤ 19 → inner stays compact with spacing: [1, 2, 3]
     let json = nanojson::stringify_compact_as(19, 2, |s| {
         s.object_begin()?;
-        s.member("x")?; s.array_begin()?; s.integer(1)?; s.integer(2)?; s.integer(3)?; s.array_end()?;
-        s.member("y")?; s.integer(42)?;
+        s.member("x")?;
+        s.array_begin()?;
+        s.integer(1)?;
+        s.integer(2)?;
+        s.integer(3)?;
+        s.array_end()?;
+        s.member("y")?;
+        s.integer(42)?;
         s.object_end()
-    }).unwrap();
+    })
+    .unwrap();
     assert_eq!(json, "{\n  \"x\": [1, 2, 3],\n  \"y\": 42\n}");
 }
 
@@ -1611,10 +1863,15 @@ fn test_compact_empty_containers() {
     // [] and {} are 2 bytes ≤ 10 → always stay compact.
     let json = nanojson::stringify_compact_as(10, 2, |s| {
         s.object_begin()?;
-        s.member("a")?; s.array_begin()?;  s.array_end()?;
-        s.member("b")?; s.object_begin()?; s.object_end()?;
+        s.member("a")?;
+        s.array_begin()?;
+        s.array_end()?;
+        s.member("b")?;
+        s.object_begin()?;
+        s.object_end()?;
         s.object_end()
-    }).unwrap();
+    })
+    .unwrap();
     assert_eq!(json, "{\n  \"a\": [],\n  \"b\": {}\n}");
 }
 
@@ -1622,7 +1879,10 @@ fn test_compact_empty_containers() {
 #[test]
 fn test_compact_scalar_root() {
     assert_eq!(nanojson::stringify_compact(&42i64, 40, 2).unwrap(), "42");
-    assert_eq!(nanojson::stringify_compact(&"hello", 40, 2).unwrap(), "\"hello\"");
+    assert_eq!(
+        nanojson::stringify_compact(&"hello", 40, 2).unwrap(),
+        "\"hello\""
+    );
     assert_eq!(nanojson::stringify_compact(&true, 40, 2).unwrap(), "true");
 }
 
@@ -1632,9 +1892,11 @@ fn test_compact_string_with_special_chars() {
     // Strings containing `,` `:` `{` `}` must not confuse the scanner.
     let json = nanojson::stringify_compact_as(80, 2, |s| {
         s.object_begin()?;
-        s.member("k")?; s.string("a,b:c{d}[e]")?;
+        s.member("k")?;
+        s.string("a,b:c{d}[e]")?;
         s.object_end()
-    }).unwrap();
+    })
+    .unwrap();
     // compact: {"k":"a,b:c{d}[e]"} = 20 bytes ≤ 80 → inline with spacing
     assert_eq!(json, "{\"k\": \"a,b:c{d}[e]\"}");
 }
@@ -1653,13 +1915,17 @@ fn test_compact_motivating_example() {
     // Demonstrate the doc-example: outer object expands, short inner array stays compact.
     let json = nanojson::stringify_compact_as(20, 2, |s| {
         s.object_begin()?;
-        s.member("x")?; s.integer(1)?;
+        s.member("x")?;
+        s.integer(1)?;
         s.member("ys")?;
         s.array_begin()?;
-        s.integer(10)?; s.integer(20)?; s.integer(30)?;
+        s.integer(10)?;
+        s.integer(20)?;
+        s.integer(30)?;
         s.array_end()?;
         s.object_end()
-    }).unwrap();
+    })
+    .unwrap();
     // {"x":1,"ys":[10,20,30]} = 22 bytes > 20 → outer expands
     // [10,20,30] = 10 bytes ≤ 20 → inner stays inline
     assert_eq!(json, "{\n  \"x\": 1,\n  \"ys\": [10, 20, 30]\n}");
@@ -1675,8 +1941,11 @@ fn outputs_invalid_utf8_for_malformed_sequence() {
     let json = nanojson::stringify_as(|s| s.string_bytes(&input)).unwrap();
     let ans = r#""\u00e2(\u00a1""#;
     assert_eq!(json, ans);
-    assert!(std::str::from_utf8(json.as_bytes()).is_ok(),
-        "Output is not valid UTF-8: {:?}", json);
+    assert!(
+        std::str::from_utf8(json.as_bytes()).is_ok(),
+        "Output is not valid UTF-8: {:?}",
+        json
+    );
 }
 
 #[test]

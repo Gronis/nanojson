@@ -1,6 +1,8 @@
 #![no_std]
 
-use nanojson::{Deserialize, ParseError, ParseErrorKind, Parser, Serialize, SerializeError, Serializer, Write};
+use nanojson::{
+    Deserialize, ParseError, ParseErrorKind, Parser, Serialize, SerializeError, Serializer, Write,
+};
 
 struct StringArray<const N: usize> {
     buf: [u8; N],
@@ -42,7 +44,7 @@ impl<const N: usize> TryFrom<&str> for StringArray<N> {
     fn try_from(s: &str) -> Result<Self, Self::Error> {
         let mut buf = [0; N];
         if s.len() >= N {
-            return Err("String too large")
+            return Err("String too large");
         }
         buf[..s.len()].copy_from_slice(s.as_bytes());
         Ok(StringArray { buf, len: s.len() })
@@ -56,7 +58,10 @@ impl<const N: usize> core::fmt::Debug for StringArray<N> {
 }
 
 impl<const N: usize> Serialize for StringArray<N> {
-    fn serialize<W: Write>(&self, json: &mut Serializer<W>) -> Result<(), SerializeError<W::Error>> {
+    fn serialize<W: Write>(
+        &self,
+        json: &mut Serializer<W>,
+    ) -> Result<(), SerializeError<W::Error>> {
         json.string_bytes(&self.buf[..self.len])
     }
 }
@@ -67,7 +72,10 @@ impl<'src, const N: usize> Deserialize<'src> for StringArray<N> {
         let len = s.len();
         if len > N {
             let offset = json.error_offset() + N - len;
-            return Err(ParseError { kind: ParseErrorKind::StringBufferOverflow, offset });
+            return Err(ParseError {
+                kind: ParseErrorKind::StringBufferOverflow,
+                offset,
+            });
         }
         let mut buf = [0; N];
         buf[..s.len()].copy_from_slice(s.as_bytes());

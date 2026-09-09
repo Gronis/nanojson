@@ -1,7 +1,7 @@
 extern crate std;
 
+use nanojson::{Deserialize, Serialize};
 use std::collections::HashMap;
-use nanojson::{Serialize, Deserialize};
 
 // -----------------------------
 // Core nested types
@@ -66,10 +66,10 @@ enum Event {
 #[derive(Serialize, Deserialize, Debug, PartialEq)]
 struct User {
     id: i64,
-    profile: Box<Profile>,              // Box<T>
-    roles: Vec<Role>,                   // Vec<T>
+    profile: Box<Profile>, // Box<T>
+    roles: Vec<Role>,      // Vec<T>
     status: Status,
-    tags: Vec<String>,                  // Vec<String>
+    tags: Vec<String>, // Vec<String>
     preferences: HashMap<String, String>,
 }
 
@@ -135,15 +135,26 @@ fn main() {
         ],
         inventory: Inventory {
             items: vec![
-                Item { id: 1, name: "Sword".to_string(), price: 100 },
-                Item { id: 2, name: "Shield".to_string(), price: 150 },
+                Item {
+                    id: 1,
+                    name: "Sword".to_string(),
+                    price: 100,
+                },
+                Item {
+                    id: 2,
+                    name: "Shield".to_string(),
+                    price: 150,
+                },
             ],
             metadata,
         },
         sessions,
         events: vec![
             Event::Login { user_id: 1 },
-            Event::Purchase { item_id: 2, quantity: 1 },
+            Event::Purchase {
+                item_id: 2,
+                quantity: 1,
+            },
             Event::Logout,
         ],
     };
@@ -213,8 +224,12 @@ fn main() {
         Ok(parsed) => {
             std::println!("\nParsed from raw JSON:\n{:?}", parsed);
         }
-        Err(e) =>  e.print(raw),
+        Err(e) => e.print(raw),
     }
 }
 
-#[cfg(test)] #[test] fn test_main() { main() }
+#[cfg(test)]
+#[test]
+fn test_main() {
+    main()
+}

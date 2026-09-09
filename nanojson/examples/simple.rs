@@ -13,7 +13,9 @@ fn main() {
     let json = r#"{}"#;
     let my_struct = nanojson::parse::<MyStruct>(json);
 
-    if let Err(ref e) = my_struct { e.print(json); }
+    if let Err(ref e) = my_struct {
+        e.print(json);
+    }
     if let Ok(mut my_struct) = my_struct {
         println!("Parsed: {:?}", my_struct);
 
@@ -26,4 +28,8 @@ fn main() {
     }
 }
 
-#[cfg(test)] #[test] fn test_main() { main() }
+#[cfg(test)]
+#[test]
+fn test_main() {
+    main()
+}

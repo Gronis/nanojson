@@ -1,5 +1,5 @@
-use proc_macro::{Delimiter, Group, Ident, Span, TokenStream, TokenTree};
 use crate::helpers::compiler_error;
+use proc_macro::{Delimiter, Group, Ident, Span, TokenStream, TokenTree};
 
 // ---- Public types ----
 
@@ -57,7 +57,10 @@ struct Tokens {
 
 impl Tokens {
     fn new(ts: TokenStream) -> Self {
-        Self { inner: ts.into_iter().collect(), pos: 0 }
+        Self {
+            inner: ts.into_iter().collect(),
+            pos: 0,
+        }
     }
 
     fn peek(&self) -> Option<&TokenTree> {
@@ -150,7 +153,9 @@ impl Tokens {
                 }
                 Some(TokenTree::Punct(p)) if p.as_char() == '>' => {
                     depth -= 1;
-                    if depth == 0 { break; }
+                    if depth == 0 {
+                        break;
+                    }
                     out.push(TokenTree::Punct(p));
                 }
                 Some(t) => out.push(t),
@@ -181,7 +186,9 @@ fn parse_attrs(attrs: &[TokenTree]) -> Result<FieldAttrs, TokenStream> {
         if let TokenTree::Punct(p) = &attrs[i] {
             if p.as_char() == '#' {
                 i += 1;
-                if i >= attrs.len() { break; }
+                if i >= attrs.len() {
+                    break;
+                }
                 if let TokenTree::Group(g) = &attrs[i] {
                     if g.delimiter() == Delimiter::Bracket {
                         parse_nanojson_attr(g.stream(), &mut result)?;
@@ -199,7 +206,9 @@ fn parse_nanojson_attr(ts: TokenStream, out: &mut FieldAttrs) -> Result<(), Toke
     let mut toks = Tokens::new(ts);
     // First ident must be "nanojson"
     match toks.peek() {
-        Some(TokenTree::Ident(i)) if i.to_string() == "nanojson" => { toks.next(); }
+        Some(TokenTree::Ident(i)) if i.to_string() == "nanojson" => {
+            toks.next();
+        }
         _ => return Ok(()), // not our attribute
     }
     // Expect `(...)`
@@ -217,19 +226,29 @@ fn parse_nanojson_attr(ts: TokenStream, out: &mut FieldAttrs) -> Result<(), Toke
                         // consume `=`
                         match inner.next() {
                             Some(TokenTree::Punct(p)) if p.as_char() == '=' => {}
-                            Some(other) => return compiler_error!(other, "expected `=` after `rename`"),
+                            Some(other) => {
+                                return compiler_error!(other, "expected `=` after `rename`")
+                            }
                             None => return compiler_error!("expected `=` after `rename`"),
                         }
                         let value = match inner.next() {
                             Some(TokenTree::Literal(lit)) => {
                                 let s = lit.to_string();
                                 if s.starts_with('"') && s.ends_with('"') {
-                                    s[1..s.len()-1].to_string()
+                                    s[1..s.len() - 1].to_string()
                                 } else {
-                                    return compiler_error!(lit, "expected string literal for `rename`");
+                                    return compiler_error!(
+                                        lit,
+                                        "expected string literal for `rename`"
+                                    );
                                 }
                             }
-                            Some(other) => return compiler_error!(other, "expected string literal for `rename`"),
+                            Some(other) => {
+                                return compiler_error!(
+                                    other,
+                                    "expected string literal for `rename`"
+                                )
+                            }
                             None => return compiler_error!("expected string literal for `rename`"),
                         };
                         out.rename = Some(value);
@@ -237,20 +256,39 @@ fn parse_nanojson_attr(ts: TokenStream, out: &mut FieldAttrs) -> Result<(), Toke
                     "skip_serializing_if" => {
                         match inner.next() {
                             Some(TokenTree::Punct(p)) if p.as_char() == '=' => {}
-                            Some(other) => return compiler_error!(other, "expected `=` after `skip_serializing_if`"),
-                            None => return compiler_error!("expected `=` after `skip_serializing_if`"),
+                            Some(other) => {
+                                return compiler_error!(
+                                    other,
+                                    "expected `=` after `skip_serializing_if`"
+                                )
+                            }
+                            None => {
+                                return compiler_error!("expected `=` after `skip_serializing_if`")
+                            }
                         }
                         let value = match inner.next() {
                             Some(TokenTree::Literal(lit)) => {
                                 let s = lit.to_string();
                                 if s.starts_with('"') && s.ends_with('"') {
-                                    s[1..s.len()-1].to_string()
+                                    s[1..s.len() - 1].to_string()
                                 } else {
-                                    return compiler_error!(lit, "expected string literal for `skip_serializing_if`");
+                                    return compiler_error!(
+                                        lit,
+                                        "expected string literal for `skip_serializing_if`"
+                                    );
                                 }
                             }
-                            Some(other) => return compiler_error!(other, "expected string literal for `skip_serializing_if`"),
-                            None => return compiler_error!("expected string literal for `skip_serializing_if`"),
+                            Some(other) => {
+                                return compiler_error!(
+                                    other,
+                                    "expected string literal for `skip_serializing_if`"
+                                )
+                            }
+                            None => {
+                                return compiler_error!(
+                                    "expected string literal for `skip_serializing_if`"
+                                )
+                            }
                         };
                         out.skip_serializing_if = Some(value);
                     }
@@ -258,7 +296,9 @@ fn parse_nanojson_attr(ts: TokenStream, out: &mut FieldAttrs) -> Result<(), Toke
                 }
                 // skip optional comma between attributes
                 if let Some(TokenTree::Punct(p)) = inner.peek() {
-                    if p.as_char() == ',' { inner.next(); }
+                    if p.as_char() == ',' {
+                        inner.next();
+                    }
                 }
             }
             Ok(())
@@ -294,7 +334,9 @@ fn parse_named_fields(group: Group) -> Result<Vec<ParsedField>, TokenStream> {
         toks.skip_visibility();
 
         // End of fields?
-        if toks.peek().is_none() { break; }
+        if toks.peek().is_none() {
+            break;
+        }
 
         // Field name
         let name_ident = toks.next_ident()?;
@@ -356,7 +398,9 @@ fn parse_variants(group: Group) -> Result<Vec<ParsedVariant>, TokenStream> {
             }
         }
 
-        if toks.peek().is_none() { break; }
+        if toks.peek().is_none() {
+            break;
+        }
 
         let name_ident = toks.next_ident()?;
         let name_str = name_ident.to_string();
@@ -367,8 +411,10 @@ fn parse_variants(group: Group) -> Result<Vec<ParsedVariant>, TokenStream> {
             Some(TokenTree::Group(g)) if g.delimiter() == Delimiter::Brace => {
                 let g = match toks.next() {
                     Some(TokenTree::Group(g)) => g,
-                    Some(other) => return compiler_error!(other, "internal error: expected `{{...}}`"),
-                    None        => return compiler_error!("internal error: unexpected end of input"),
+                    Some(other) => {
+                        return compiler_error!(other, "internal error: expected `{{...}}`")
+                    }
+                    None => return compiler_error!("internal error: unexpected end of input"),
                 };
                 let f = parse_named_fields(g)?;
                 VariantFields::Named(f)
@@ -376,8 +422,10 @@ fn parse_variants(group: Group) -> Result<Vec<ParsedVariant>, TokenStream> {
             Some(TokenTree::Group(g)) if g.delimiter() == Delimiter::Parenthesis => {
                 let g = match toks.next() {
                     Some(TokenTree::Group(g)) => g,
-                    Some(other) => return compiler_error!(other, "internal error: expected `(...)`"),
-                    None        => return compiler_error!("internal error: unexpected end of input"),
+                    Some(other) => {
+                        return compiler_error!(other, "internal error: expected `(...)`")
+                    }
+                    None => return compiler_error!("internal error: unexpected end of input"),
                 };
                 let mut inner = Tokens::new(g.stream());
                 let ty = inner.collect_until_comma();
@@ -400,15 +448,22 @@ fn parse_variants(group: Group) -> Result<Vec<ParsedVariant>, TokenStream> {
 
         // consume trailing comma
         if let Some(TokenTree::Punct(p)) = toks.peek() {
-            if p.as_char() == ',' { toks.next(); }
+            if p.as_char() == ',' {
+                toks.next();
+            }
         }
 
-        let json_name = match parse_attrs(&attrs)?.rename  {
+        let json_name = match parse_attrs(&attrs)?.rename {
             Some(rename) => rename,
             None => name_str.clone(),
         };
 
-        variants.push(ParsedVariant { name: name_str, name_span, fields, json_name });
+        variants.push(ParsedVariant {
+            name: name_str,
+            name_span,
+            fields,
+            json_name,
+        });
     }
 
     Ok(variants)
@@ -454,7 +509,9 @@ pub(crate) fn parse_item(input: TokenStream) -> Result<ParsedItem, TokenStream> 
                 match toks.peek() {
                     Some(TokenTree::Group(g)) if g.delimiter() == Delimiter::Brace => break,
                     None => return compiler_error!("unexpected end of input in where clause"),
-                    _ => { toks.next(); }
+                    _ => {
+                        toks.next();
+                    }
                 }
             }
         }
@@ -469,9 +526,14 @@ pub(crate) fn parse_item(input: TokenStream) -> Result<ParsedItem, TokenStream> 
 
     let kind = match kw_str.as_str() {
         "struct" => ItemKind::Struct(parse_named_fields(body)?),
-        "enum"   => ItemKind::Enum(parse_variants(body)?),
+        "enum" => ItemKind::Enum(parse_variants(body)?),
         _ => return compiler_error!(kw, "nanojson-derive: unexpected keyword `{kw_str}`"),
     };
 
-    Ok(ParsedItem { name: name_str, name_span, generics, kind })
+    Ok(ParsedItem {
+        name: name_str,
+        name_span,
+        generics,
+        kind,
+    })
 }

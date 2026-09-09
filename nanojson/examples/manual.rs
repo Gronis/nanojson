@@ -14,7 +14,7 @@
 
 extern crate std;
 
-use nanojson::{Serializer, Parser, SliceWriter};
+use nanojson::{Parser, Serializer, SliceWriter};
 
 fn main() {
     // ----------------------------------------------------------------
@@ -23,18 +23,21 @@ fn main() {
 
     let json = nanojson::stringify_as(|s| {
         s.object_begin()?;
-          s.member("name")?;   s.string("Alice")?;
-          s.member("scores")?;
-            s.array_begin()?;
-              s.integer(95)?;
-              s.integer(87)?;
-              s.integer(100)?;
-            s.array_end()?;
-          s.member("meta")?;
-            s.object_begin()?;
-              s.member("active")?; s.boolean(true)?;
-              s.member("level")?;  s.integer(3)?;
-            s.object_end()?;
+        s.member("name")?;
+        s.string("Alice")?;
+        s.member("scores")?;
+        s.array_begin()?;
+        s.integer(95)?;
+        s.integer(87)?;
+        s.integer(100)?;
+        s.array_end()?;
+        s.member("meta")?;
+        s.object_begin()?;
+        s.member("active")?;
+        s.boolean(true)?;
+        s.member("level")?;
+        s.integer(3)?;
+        s.object_end()?;
         s.object_end()
     })
     .unwrap();
@@ -74,9 +77,13 @@ fn main() {
                     p.object_begin()?;
                     while let Some(mk) = p.member()? {
                         match mk {
-                            "active" => { active = p.boolean()?; }
-                            "level"  => { level  = p.integer()?; }
-                            other    => panic!("unknown meta field: {other}"),
+                            "active" => {
+                                active = p.boolean()?;
+                            }
+                            "level" => {
+                                level = p.integer()?;
+                            }
+                            other => panic!("unknown meta field: {other}"),
                         }
                     }
                     p.object_end()?;
@@ -102,18 +109,21 @@ fn main() {
     let mut buf = [0; 512];
     let json = nanojson::stringify_sized_as(&mut buf, |s| {
         s.object_begin()?;
-          s.member("name")?;   s.string("Alice")?;
-          s.member("scores")?;
-            s.array_begin()?;
-              s.integer(95)?;
-              s.integer(87)?;
-              s.integer(100)?;
-            s.array_end()?;
-          s.member("meta")?;
-            s.object_begin()?;
-              s.member("active")?; s.boolean(true)?;
-              s.member("level")?;  s.integer(3)?;
-            s.object_end()?;
+        s.member("name")?;
+        s.string("Alice")?;
+        s.member("scores")?;
+        s.array_begin()?;
+        s.integer(95)?;
+        s.integer(87)?;
+        s.integer(100)?;
+        s.array_end()?;
+        s.member("meta")?;
+        s.object_begin()?;
+        s.member("active")?;
+        s.boolean(true)?;
+        s.member("level")?;
+        s.integer(3)?;
+        s.object_end()?;
         s.object_end()
     })
     .unwrap();
@@ -158,9 +168,13 @@ fn main() {
                 p.object_begin().unwrap();
                 while let Some(mk) = p.member().unwrap() {
                     match mk {
-                        "active" => { active = p.boolean().unwrap(); }
-                        "level"  => { level  = p.integer().unwrap(); }
-                        other    => panic!("unknown meta field: {other}"),
+                        "active" => {
+                            active = p.boolean().unwrap();
+                        }
+                        "level" => {
+                            level = p.integer().unwrap();
+                        }
+                        other => panic!("unknown meta field: {other}"),
                     }
                 }
                 p.object_end().unwrap();
@@ -189,15 +203,21 @@ fn main() {
         let mut ser: Serializer<_, 16> = Serializer::with_pretty(&mut w, 2);
 
         ser.object_begin().unwrap();
-          ser.member("name").unwrap();   ser.string(name).unwrap();
-          ser.member("active").unwrap(); ser.boolean(active).unwrap();
-          ser.member("level").unwrap();  ser.integer(level).unwrap();
+        ser.member("name").unwrap();
+        ser.string(name).unwrap();
+        ser.member("active").unwrap();
+        ser.boolean(active).unwrap();
+        ser.member("level").unwrap();
+        ser.integer(level).unwrap();
         ser.object_end().unwrap();
 
         pretty_len = w.pos();
     }
 
-    std::println!("\nPretty-printed:\n{}", core::str::from_utf8(&pretty_buf[..pretty_len]).unwrap());
+    std::println!(
+        "\nPretty-printed:\n{}",
+        core::str::from_utf8(&pretty_buf[..pretty_len]).unwrap()
+    );
 
     // ----------------------------------------------------------------
     // 6. Size estimation — measure before committing to a buffer size
@@ -205,12 +225,18 @@ fn main() {
 
     let n = nanojson::measure(|s| {
         s.object_begin()?;
-          s.member("name")?;  s.string("Alice")?;
-          s.member("level")?; s.integer(3)?;
+        s.member("name")?;
+        s.string("Alice")?;
+        s.member("level")?;
+        s.integer(3)?;
         s.object_end()
     });
     std::println!("\n`{{\"name\":\"Alice\",\"level\":3}}` is {n} bytes.");
     // Use the measured size to pick N: serialize::<{n}>(...) or similar.
 }
 
-#[cfg(test)] #[test] fn test_main() { main() }
+#[cfg(test)]
+#[test]
+fn test_main() {
+    main()
+}

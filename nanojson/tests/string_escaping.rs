@@ -6,18 +6,22 @@
 ///   3. Round-trip             — serialize then parse, result must equal input
 extern crate std;
 
-use nanojson::{ParseErrorKind, Parser, SerializeError, Serializer, WriteError};
 use nanojson::SliceWriter;
+use nanojson::{ParseErrorKind, Parser, SerializeError, Serializer, WriteError};
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
-fn ser(f: impl FnOnce(&mut Serializer<&mut SliceWriter<'_>, 8>) -> Result<(), SerializeError<WriteError>>) -> std::string::String {
+fn ser(
+    f: impl FnOnce(&mut Serializer<&mut SliceWriter<'_>, 8>) -> Result<(), SerializeError<WriteError>>,
+) -> std::string::String {
     let mut buf = [0u8; 4096];
     let mut w = SliceWriter::new(&mut buf);
     let mut s = Serializer::<_, 8>::new(&mut w);
     f(&mut s).expect("serialization failed");
     let n = w.pos();
-    core::str::from_utf8(&buf[..n]).expect("output is not utf-8").to_owned()
+    core::str::from_utf8(&buf[..n])
+        .expect("output is not utf-8")
+        .to_owned()
 }
 
 fn parse(src: &[u8], buf: &mut [u8]) -> Result<std::string::String, ParseErrorKind> {
@@ -36,14 +40,38 @@ fn parse(src: &[u8], buf: &mut [u8]) -> Result<std::string::String, ParseErrorKi
 #[test]
 fn ser_all_control_chars() {
     let expected: [&str; 32] = [
-        r#""\u0000""#, r#""\u0001""#, r#""\u0002""#, r#""\u0003""#,
-        r#""\u0004""#, r#""\u0005""#, r#""\u0006""#, r#""\u0007""#,
-        r#""\b""#,     r#""\t""#,     r#""\n""#,     r#""\u000b""#,
-        r#""\f""#,     r#""\r""#,     r#""\u000e""#, r#""\u000f""#,
-        r#""\u0010""#, r#""\u0011""#, r#""\u0012""#, r#""\u0013""#,
-        r#""\u0014""#, r#""\u0015""#, r#""\u0016""#, r#""\u0017""#,
-        r#""\u0018""#, r#""\u0019""#, r#""\u001a""#, r#""\u001b""#,
-        r#""\u001c""#, r#""\u001d""#, r#""\u001e""#, r#""\u001f""#,
+        r#""\u0000""#,
+        r#""\u0001""#,
+        r#""\u0002""#,
+        r#""\u0003""#,
+        r#""\u0004""#,
+        r#""\u0005""#,
+        r#""\u0006""#,
+        r#""\u0007""#,
+        r#""\b""#,
+        r#""\t""#,
+        r#""\n""#,
+        r#""\u000b""#,
+        r#""\f""#,
+        r#""\r""#,
+        r#""\u000e""#,
+        r#""\u000f""#,
+        r#""\u0010""#,
+        r#""\u0011""#,
+        r#""\u0012""#,
+        r#""\u0013""#,
+        r#""\u0014""#,
+        r#""\u0015""#,
+        r#""\u0016""#,
+        r#""\u0017""#,
+        r#""\u0018""#,
+        r#""\u0019""#,
+        r#""\u001a""#,
+        r#""\u001b""#,
+        r#""\u001c""#,
+        r#""\u001d""#,
+        r#""\u001e""#,
+        r#""\u001f""#,
     ];
     for (byte, &want) in (0u8..=0x1Fu8).zip(expected.iter()) {
         let got = ser(|s| s.string_bytes(&[byte]));
@@ -65,18 +93,24 @@ fn ser_vt_is_unicode_not_backslash_v() {
 fn ser_printable_ascii_passthrough() {
     // Every printable ASCII character that is NOT " or \ must pass through unescaped.
     for byte in 0x20u8..=0x7Eu8 {
-        if byte == b'"' || byte == b'\\' { continue; }
+        if byte == b'"' || byte == b'\\' {
+            continue;
+        }
         let got = ser(|s| s.string_bytes(&[byte]));
         // Should appear literally inside the quotes, not escaped.
         let inner = &got[1..got.len() - 1]; // strip surrounding "..."
-        assert_eq!(inner.as_bytes(), &[byte], "byte 0x{byte:02x} should be literal");
+        assert_eq!(
+            inner.as_bytes(),
+            &[byte],
+            "byte 0x{byte:02x} should be literal"
+        );
     }
 }
 
 /// " must be escaped as \" and \ as \\.
 #[test]
 fn ser_named_escapes_quote_and_backslash() {
-    assert_eq!(ser(|s| s.string_bytes(&[b'"'])),  r#""\"""#);
+    assert_eq!(ser(|s| s.string_bytes(&[b'"'])), r#""\"""#);
     assert_eq!(ser(|s| s.string_bytes(&[b'\\'])), r#""\\""#);
 }
 
@@ -148,7 +182,10 @@ fn ser_invalid_utf8_truncated_2byte() {
 #[test]
 fn ser_invalid_utf8_bad_continuation() {
     // [0xE2, 0x28, 0xA1]: 0xE2 is 3-byte lead, 0x28='(' is ASCII, 0xA1 is lone continuation.
-    assert_eq!(ser(|s| s.string_bytes(&[0xE2, 0x28, 0xA1])), r#""\u00e2(\u00a1""#);
+    assert_eq!(
+        ser(|s| s.string_bytes(&[0xE2, 0x28, 0xA1])),
+        r#""\u00e2(\u00a1""#
+    );
 }
 
 /// Whatever bytes are given to `string_bytes`, the output must always be valid UTF-8
@@ -161,14 +198,16 @@ fn ser_output_is_always_valid_utf8() {
         &[0xE2, 0x28, 0xA1],
         &[0xC3],
         &[0x00, 0x01, 0x1F],
-        &[0xF8, 0x80, 0x80, 0x80, 0x80],  // 5-byte (invalid)
+        &[0xF8, 0x80, 0x80, 0x80, 0x80], // 5-byte (invalid)
         b"hello \xFF world",
     ];
     for &input in test_cases {
         let out = ser(|s| s.string_bytes(input));
         assert!(
             core::str::from_utf8(out.as_bytes()).is_ok(),
-            "output is not valid UTF-8 for input {:?}: {:?}", input, out
+            "output is not valid UTF-8 for input {:?}: {:?}",
+            input,
+            out
         );
     }
 }
@@ -183,14 +222,14 @@ fn ser_output_is_always_valid_utf8() {
 #[test]
 fn parse_all_named_escapes() {
     let mut buf = [0u8; 64];
-    assert_eq!(parse(b"\"\\\"\"", &mut buf).unwrap(), "\"");   // \"  → "
-    assert_eq!(parse(b"\"\\\\\"", &mut buf).unwrap(), "\\");   // \\ → backslash
-    assert_eq!(parse(b"\"\\/\"", &mut buf).unwrap(),  "/");    // \/  → /
-    assert_eq!(parse(b"\"\\b\"", &mut buf).unwrap(),  "\x08"); // \b  → backspace
-    assert_eq!(parse(b"\"\\f\"", &mut buf).unwrap(),  "\x0C"); // \f  → form feed
-    assert_eq!(parse(b"\"\\n\"", &mut buf).unwrap(),  "\n");   // \n  → newline
-    assert_eq!(parse(b"\"\\r\"", &mut buf).unwrap(),  "\r");   // \r  → carriage return
-    assert_eq!(parse(b"\"\\t\"", &mut buf).unwrap(),  "\t");   // \t  → tab
+    assert_eq!(parse(b"\"\\\"\"", &mut buf).unwrap(), "\""); // \"  → "
+    assert_eq!(parse(b"\"\\\\\"", &mut buf).unwrap(), "\\"); // \\ → backslash
+    assert_eq!(parse(b"\"\\/\"", &mut buf).unwrap(), "/"); // \/  → /
+    assert_eq!(parse(b"\"\\b\"", &mut buf).unwrap(), "\x08"); // \b  → backspace
+    assert_eq!(parse(b"\"\\f\"", &mut buf).unwrap(), "\x0C"); // \f  → form feed
+    assert_eq!(parse(b"\"\\n\"", &mut buf).unwrap(), "\n"); // \n  → newline
+    assert_eq!(parse(b"\"\\r\"", &mut buf).unwrap(), "\r"); // \r  → carriage return
+    assert_eq!(parse(b"\"\\t\"", &mut buf).unwrap(), "\t"); // \t  → tab
 }
 
 // ── \uXXXX — BMP codepoints ───────────────────────────────────────────────────
@@ -207,10 +246,10 @@ fn parse_u_null() {
 #[test]
 fn parse_u_ascii() {
     let mut buf = [0u8; 8];
-    assert_eq!(parse(b"\"\\u0041\"", &mut buf).unwrap(), "A");      // 'A'
-    assert_eq!(parse(b"\"\\u007F\"", &mut buf).unwrap(), "\x7F");   // DEL
-    assert_eq!(parse(b"\"\\u0022\"", &mut buf).unwrap(), "\"");     // '"'
-    assert_eq!(parse(b"\"\\u005C\"", &mut buf).unwrap(), "\\");     // '\'
+    assert_eq!(parse(b"\"\\u0041\"", &mut buf).unwrap(), "A"); // 'A'
+    assert_eq!(parse(b"\"\\u007F\"", &mut buf).unwrap(), "\x7F"); // DEL
+    assert_eq!(parse(b"\"\\u0022\"", &mut buf).unwrap(), "\""); // '"'
+    assert_eq!(parse(b"\"\\u005C\"", &mut buf).unwrap(), "\\"); // '\'
 }
 
 /// \uXXXX for two-byte UTF-8 codepoints (U+0080–U+07FF).
@@ -240,9 +279,9 @@ fn parse_u_bmp() {
 fn parse_u_named_equivalence() {
     let mut buf = [0u8; 8];
     assert_eq!(parse(b"\"\\u0008\"", &mut buf).unwrap(), "\x08"); // == \b
-    assert_eq!(parse(b"\"\\u0009\"", &mut buf).unwrap(), "\t");   // == \t
-    assert_eq!(parse(b"\"\\u000A\"", &mut buf).unwrap(), "\n");   // == \n
-    assert_eq!(parse(b"\"\\u000D\"", &mut buf).unwrap(), "\r");   // == \r
+    assert_eq!(parse(b"\"\\u0009\"", &mut buf).unwrap(), "\t"); // == \t
+    assert_eq!(parse(b"\"\\u000A\"", &mut buf).unwrap(), "\n"); // == \n
+    assert_eq!(parse(b"\"\\u000D\"", &mut buf).unwrap(), "\r"); // == \r
     assert_eq!(parse(b"\"\\u000C\"", &mut buf).unwrap(), "\x0C"); // == \f
 }
 
@@ -314,9 +353,18 @@ fn parse_raw_utf8_passthrough() {
 #[test]
 fn parse_err_unknown_escape() {
     let mut buf = [0u8; 16];
-    assert!(matches!(parse(b"\"\\q\"", &mut buf), Err(ParseErrorKind::InvalidEscape(b'q'))));
-    assert!(matches!(parse(b"\"\\x41\"", &mut buf), Err(ParseErrorKind::InvalidEscape(b'x'))));
-    assert!(matches!(parse(b"\"\\a\"", &mut buf), Err(ParseErrorKind::InvalidEscape(b'a'))));
+    assert!(matches!(
+        parse(b"\"\\q\"", &mut buf),
+        Err(ParseErrorKind::InvalidEscape(b'q'))
+    ));
+    assert!(matches!(
+        parse(b"\"\\x41\"", &mut buf),
+        Err(ParseErrorKind::InvalidEscape(b'x'))
+    ));
+    assert!(matches!(
+        parse(b"\"\\a\"", &mut buf),
+        Err(ParseErrorKind::InvalidEscape(b'a'))
+    ));
 }
 
 /// A lone high surrogate (no following \uDCxx) must fail.
@@ -391,8 +439,14 @@ fn parse_err_truncated_u_escape() {
 #[test]
 fn parse_err_eof_in_string() {
     let mut buf = [0u8; 16];
-    assert!(matches!(parse(b"\"unterminated", &mut buf), Err(ParseErrorKind::UnexpectedEof)));
-    assert!(matches!(parse(b"\"", &mut buf),             Err(ParseErrorKind::UnexpectedEof)));
+    assert!(matches!(
+        parse(b"\"unterminated", &mut buf),
+        Err(ParseErrorKind::UnexpectedEof)
+    ));
+    assert!(matches!(
+        parse(b"\"", &mut buf),
+        Err(ParseErrorKind::UnexpectedEof)
+    ));
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -407,10 +461,14 @@ fn roundtrip_control_chars() {
         let encoded = ser(|s| s.string_bytes(&[byte]));
         let mut buf = [0u8; 32];
         let mut p = Parser::new(encoded.as_bytes(), &mut buf);
-        let decoded = p.string()
-            .map(|s| s.to_owned())
-            .expect(&std::format!("failed to parse encoded byte 0x{byte:02x}: {encoded:?}"));
-        assert_eq!(decoded.as_bytes(), &[byte], "round-trip failed for byte 0x{byte:02x}");
+        let decoded = p.string().map(|s| s.to_owned()).expect(&std::format!(
+            "failed to parse encoded byte 0x{byte:02x}: {encoded:?}"
+        ));
+        assert_eq!(
+            decoded.as_bytes(),
+            &[byte],
+            "round-trip failed for byte 0x{byte:02x}"
+        );
     }
 }
 
@@ -422,7 +480,8 @@ fn roundtrip_unicode_strings() {
         let encoded = ser(|ser| ser.string(s));
         let mut buf = [0u8; 64];
         let mut p = Parser::new(encoded.as_bytes(), &mut buf);
-        let decoded = p.string()
+        let decoded = p
+            .string()
             .map(|s| s.to_owned())
             .expect(&std::format!("parse failed for {s:?}: {encoded:?}"));
         assert_eq!(decoded, s, "round-trip failed for {s:?}");
@@ -437,7 +496,8 @@ fn roundtrip_special_ascii() {
         let encoded = ser(|ser| ser.string(s));
         let mut buf = [0u8; 64];
         let mut p = Parser::new(encoded.as_bytes(), &mut buf);
-        let decoded = p.string()
+        let decoded = p
+            .string()
             .map(|s| s.to_owned())
             .expect(&std::format!("parse failed for {s:?}: {encoded:?}"));
         assert_eq!(decoded, s, "round-trip failed for {s:?}");
@@ -454,23 +514,29 @@ fn json_in_json_nested_roundtrip() {
     use nanojson::{parse_as, stringify_as};
 
     // Original field values with Unicode, control characters, and JSON-special chars.
-    let name    = "café ☕ → 𝄞";
-    let count   = 42i64;
-    let tags    = ["utf8", "日本語", "😀"];
+    let name = "café ☕ → 𝄞";
+    let count = 42i64;
+    let tags = ["utf8", "日本語", "😀"];
     let message = "\"escape test\"\n\t\x00back\\slash/forward";
 
     // ── step 1: build the initial JSON ────────────────────────────────────────
     let initial = stringify_as(|s| {
         s.object_begin()?;
-        s.member("name")?;    s.string(name)?;
-        s.member("count")?;   s.integer(count)?;
+        s.member("name")?;
+        s.string(name)?;
+        s.member("count")?;
+        s.integer(count)?;
         s.member("tags")?;
         s.array_begin()?;
-        for tag in &tags { s.string(tag)?; }
+        for tag in &tags {
+            s.string(tag)?;
+        }
         s.array_end()?;
-        s.member("message")?; s.string(message)?;
+        s.member("message")?;
+        s.string(message)?;
         s.object_end()
-    }).unwrap();
+    })
+    .unwrap();
 
     // ── step 2: wrap the JSON string as "payload" three times ─────────────────
     // Each iteration embeds the previous JSON text as an escaped string value.
@@ -478,10 +544,13 @@ fn json_in_json_nested_roundtrip() {
     for level in 1i64..=3 {
         let next = stringify_as(|s| {
             s.object_begin()?;
-            s.member("level")?;   s.integer(level)?;
-            s.member("payload")?; s.string(&encoded)?;
+            s.member("level")?;
+            s.integer(level)?;
+            s.member("payload")?;
+            s.string(&encoded)?;
             s.object_end()
-        }).unwrap();
+        })
+        .unwrap();
         encoded = next;
     }
 
@@ -502,7 +571,8 @@ fn json_in_json_nested_roundtrip() {
             }
             p.object_end()?;
             Ok(payload)
-        }).unwrap();
+        })
+        .unwrap();
     }
 
     // After three unwraps we must be back to exactly the initial JSON.
@@ -511,16 +581,16 @@ fn json_in_json_nested_roundtrip() {
     // ── step 4: parse the recovered JSON and verify every original value ──────
     parse_as(decoded.as_bytes(), |p| {
         p.object_begin()?;
-        let mut got_name    = std::string::String::new();
-        let mut got_count   = 0i64;
-        let mut got_tags    = std::vec::Vec::<std::string::String>::new();
+        let mut got_name = std::string::String::new();
+        let mut got_count = 0i64;
+        let mut got_tags = std::vec::Vec::<std::string::String>::new();
         let mut got_message = std::string::String::new();
         while let Some(key) = p.member()? {
             let key = std::string::String::from(key);
             match key.as_str() {
-                "name"    => got_name    = std::string::String::from(p.string()?),
-                "count"   => got_count   = p.integer()?,
-                "tags"    => {
+                "name" => got_name = std::string::String::from(p.string()?),
+                "count" => got_count = p.integer()?,
+                "tags" => {
                     p.array_begin()?;
                     while p.array_item()? {
                         got_tags.push(std::string::String::from(p.string()?));
@@ -532,12 +602,13 @@ fn json_in_json_nested_roundtrip() {
             }
         }
         p.object_end()?;
-        assert_eq!(got_name,    name,            "name field changed");
-        assert_eq!(got_count,   count,           "count field changed");
-        assert_eq!(got_tags,    tags,            "tags field changed");
-        assert_eq!(got_message, message,         "message field changed");
+        assert_eq!(got_name, name, "name field changed");
+        assert_eq!(got_count, count, "count field changed");
+        assert_eq!(got_tags, tags, "tags field changed");
+        assert_eq!(got_message, message, "message field changed");
         Ok(())
-    }).unwrap();
+    })
+    .unwrap();
 }
 
 /// A \uXXXX-escaped string produced by another encoder can be parsed back.
@@ -551,8 +622,5 @@ fn roundtrip_parse_unicode_escape_encoded_output() {
         "café"
     );
     // Surrogate pair for 😀 — our serializer doesn't produce these but must parse them.
-    assert_eq!(
-        parse(b"\"\\uD83D\\uDE00\"", &mut buf).unwrap(),
-        "😀"
-    );
+    assert_eq!(parse(b"\"\\uD83D\\uDE00\"", &mut buf).unwrap(), "😀");
 }

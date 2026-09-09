@@ -20,14 +20,14 @@
 
 extern crate std;
 
-use nanojson::{Parser};
+use nanojson::Parser;
 
 // ---- Domain types (stack-allocated) ----
 
 #[derive(Debug)]
 enum Record {
     Reading { sensor: SensorId, value: i64 },
-    Alert   { sensor: SensorId, code:  i64 },
+    Alert { sensor: SensorId, code: i64 },
     Heartbeat,
 }
 
@@ -55,31 +55,35 @@ fn bstr<const N: usize>(arr: &[u8; N], len: usize) -> &str {
 
 fn parse_sensor_id(s: &str) -> SensorId {
     match s {
-        "temp"     => SensorId::Temp,
+        "temp" => SensorId::Temp,
         "humidity" => SensorId::Humidity,
-        _          => SensorId::Unknown,
+        _ => SensorId::Unknown,
     }
 }
 
 /// Parse one record object. The opening `{` has already been consumed
 /// via `array_item()` + `object_begin()` in the caller.
 fn parse_record(json: &mut Parser) -> Record {
-    let mut type_arr  = [0u8; 16]; let mut type_len  = 0usize;
-    let mut sensor_arr= [0u8; 16]; let mut sensor_len= 0usize;
+    let mut type_arr = [0u8; 16];
+    let mut type_len = 0usize;
+    let mut sensor_arr = [0u8; 16];
+    let mut sensor_len = 0usize;
     let mut value: Option<i64> = None;
-    let mut code:  Option<i64> = None;
+    let mut code: Option<i64> = None;
 
     while let Some(key) = json.member().unwrap() {
         match key {
             "type" => {
                 let s = json.string().unwrap();
                 let (a, l) = copy_str::<16>(s);
-                type_arr = a; type_len = l;
+                type_arr = a;
+                type_len = l;
             }
             "sensor" => {
                 let s = json.string().unwrap();
                 let (a, l) = copy_str::<16>(s);
-                sensor_arr = a; sensor_len = l;
+                sensor_arr = a;
+                sensor_len = l;
             }
             "value" => {
                 value = json.integer().ok();
@@ -87,25 +91,27 @@ fn parse_record(json: &mut Parser) -> Record {
             "code" => {
                 code = json.integer().ok();
             }
-            _ => { json.null().ok(); }
+            _ => {
+                json.null().ok();
+            }
         }
     }
     json.object_end().unwrap();
 
-    let type_str   = bstr(&type_arr,   type_len);
+    let type_str = bstr(&type_arr, type_len);
     let sensor_str = bstr(&sensor_arr, sensor_len);
 
     match type_str {
-        "reading"   => Record::Reading {
+        "reading" => Record::Reading {
             sensor: parse_sensor_id(sensor_str),
-            value:  value.unwrap_or(0),
+            value: value.unwrap_or(0),
         },
-        "alert"     => Record::Alert {
+        "alert" => Record::Alert {
             sensor: parse_sensor_id(sensor_str),
-            code:   code.unwrap_or(0),
+            code: code.unwrap_or(0),
         },
         "heartbeat" => Record::Heartbeat,
-        other       => panic!("unknown record type: {other}"),
+        other => panic!("unknown record type: {other}"),
     }
 }
 
@@ -139,25 +145,35 @@ fn main() {
         json.array_begin()?;
 
         json.object_begin()?;
-          json.member("type").unwrap();   json.string("reading")?;
-          json.member("sensor").unwrap(); json.string("temp")?;
-          json.member("value").unwrap();  json.integer(2350)?;
+        json.member("type").unwrap();
+        json.string("reading")?;
+        json.member("sensor").unwrap();
+        json.string("temp")?;
+        json.member("value").unwrap();
+        json.integer(2350)?;
         json.object_end()?;
 
         json.object_begin()?;
-          json.member("type")?;   json.string("reading")?;
-          json.member("sensor")?; json.string("humidity")?;
-          json.member("value")?;  json.integer(6200)?;
+        json.member("type")?;
+        json.string("reading")?;
+        json.member("sensor")?;
+        json.string("humidity")?;
+        json.member("value")?;
+        json.integer(6200)?;
         json.object_end()?;
 
         json.object_begin()?;
-          json.member("type")?; json.string("heartbeat")?;
+        json.member("type")?;
+        json.string("heartbeat")?;
         json.object_end()?;
 
         json.object_begin()?;
-          json.member("type")?;   json.string("alert")?;
-          json.member("sensor")?; json.string("temp")?;
-          json.member("code")?;   json.integer(1)?;
+        json.member("type")?;
+        json.string("alert")?;
+        json.member("sensor")?;
+        json.string("temp")?;
+        json.member("code")?;
+        json.integer(1)?;
         json.object_end()?;
 
         json.array_end()
@@ -197,25 +213,35 @@ fn main() {
         json.array_begin()?;
 
         json.object_begin()?;
-          json.member("type")?;   json.string("reading")?;
-          json.member("sensor")?; json.string("temp")?;
-          json.member("value")?;  json.integer(2350)?;
+        json.member("type")?;
+        json.string("reading")?;
+        json.member("sensor")?;
+        json.string("temp")?;
+        json.member("value")?;
+        json.integer(2350)?;
         json.object_end()?;
 
         json.object_begin()?;
-          json.member("type")?;   json.string("reading")?;
-          json.member("sensor")?; json.string("humidity")?;
-          json.member("value")?;  json.integer(6200)?;
+        json.member("type")?;
+        json.string("reading")?;
+        json.member("sensor")?;
+        json.string("humidity")?;
+        json.member("value")?;
+        json.integer(6200)?;
         json.object_end()?;
 
         json.object_begin()?;
-          json.member("type")?; json.string("heartbeat")?;
+        json.member("type")?;
+        json.string("heartbeat")?;
         json.object_end()?;
 
         json.object_begin()?;
-          json.member("type")?;   json.string("alert")?;
-          json.member("sensor")?; json.string("temp")?;
-          json.member("code")?;   json.integer(1)?;
+        json.member("type")?;
+        json.string("alert")?;
+        json.member("sensor")?;
+        json.string("temp")?;
+        json.member("code")?;
+        json.integer(1)?;
         json.object_end()?;
 
         json.array_end()
@@ -247,12 +273,19 @@ fn main() {
 
     let n = nanojson::measure(|json| {
         json.object_begin()?;
-          json.member("type")?;   json.string("reading")?;
-          json.member("sensor")?; json.string("temp")?;
-          json.member("value")?;  json.integer(2350)?;
+        json.member("type")?;
+        json.string("reading")?;
+        json.member("sensor")?;
+        json.string("temp")?;
+        json.member("value")?;
+        json.integer(2350)?;
         json.object_end()
     });
     std::println!("\nA 'reading' record is {n} bytes when serialized.");
 }
 
-#[cfg(test)] #[test] fn test_main() { main() }
+#[cfg(test)]
+#[test]
+fn test_main() {
+    main()
+}

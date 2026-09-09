@@ -14,7 +14,7 @@
 
 extern crate std;
 
-use nanojson::{Serialize, Serializer, SerializeError, Write, Parser};
+use nanojson::{Parser, Serialize, SerializeError, Serializer, Write};
 
 // ---- Domain type --------------------------------------------------------
 
@@ -71,10 +71,7 @@ fn write_tree<W: Write, const DEPTH: usize>(
 }
 
 impl Serialize for Tree {
-    fn serialize<W: Write>(
-        &self,
-        s: &mut Serializer<W>,
-    ) -> Result<(), SerializeError<W::Error>> {
+    fn serialize<W: Write>(&self, s: &mut Serializer<W>) -> Result<(), SerializeError<W::Error>> {
         write_tree(self, s)
     }
 }
@@ -163,20 +160,21 @@ fn main() {
     //    nesting levels.
     // ------------------------------------------------------------------
     {
-        let mut ser: Serializer<std::vec::Vec<u8>, 64> =
-            Serializer::new(std::vec::Vec::new());
+        let mut ser: Serializer<std::vec::Vec<u8>, 64> = Serializer::new(std::vec::Vec::new());
         write_tree(&deep, &mut ser).unwrap();
         let vec = ser.into_writer();
         // SAFETY: the serializer only writes ASCII JSON tokens (all valid UTF-8).
         let json = std::string::String::from_utf8(vec).unwrap();
-        std::println!("\nDeep tree (50 levels) with DEPTH=64: {} bytes serialized.", json.len());
+        std::println!(
+            "\nDeep tree (50 levels) with DEPTH=64: {} bytes serialized.",
+            json.len()
+        );
     }
 
     // Even a 200-level deep tree fits with DEPTH=256:
     let very_deep = Tree::nested(200, 1);
     {
-        let mut ser: Serializer<std::vec::Vec<u8>, 256> =
-            Serializer::new(std::vec::Vec::new());
+        let mut ser: Serializer<std::vec::Vec<u8>, 256> = Serializer::new(std::vec::Vec::new());
         match write_tree(&very_deep, &mut ser) {
             Ok(()) => {
                 let len = ser.into_writer().len();
@@ -201,7 +199,10 @@ fn main() {
     // ------------------------------------------------------------------
 
     let src_10 = nanojson::stringify(&Tree::nested(10, 99)).unwrap();
-    std::println!("\nSource JSON (10 deep, first 40 chars): {:.40}...", &src_10);
+    std::println!(
+        "\nSource JSON (10 deep, first 40 chars): {:.40}...",
+        &src_10
+    );
 
     // 4a. Generous limit — succeeds.
     let mut buf = [0u8; 1024];
@@ -236,4 +237,8 @@ fn main() {
     std::println!("\nRound-trip (30 deep, default limits): OK.");
 }
 
-#[cfg(test)] #[test] fn test_main() { main() }
+#[cfg(test)]
+#[test]
+fn test_main() {
+    main()
+}

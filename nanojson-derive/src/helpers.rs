@@ -50,21 +50,31 @@ pub(crate) trait IntoSpanSelf {
 }
 
 impl IntoSpanSelf for TokenTree {
-    fn span(&self) -> Span { TokenTree::span(self) }
+    fn span(&self) -> Span {
+        TokenTree::span(self)
+    }
 }
 
 impl IntoSpanSelf for Ident {
-    fn span(&self) -> Span { Ident::span(self) }
+    fn span(&self) -> Span {
+        Ident::span(self)
+    }
 }
 
 impl IntoSpanSelf for Literal {
-    fn span(&self) -> Span { Literal::span(self) }
+    fn span(&self) -> Span {
+        Literal::span(self)
+    }
 }
 
 impl IntoSpanSelf for Punct {
-    fn span(&self) -> Span { Punct::span(self) }
+    fn span(&self) -> Span {
+        Punct::span(self)
+    }
 }
 
 impl IntoSpanSelf for Group {
-    fn span(&self) -> Span { Group::span(self) }
+    fn span(&self) -> Span {
+        Group::span(self)
+    }
 }

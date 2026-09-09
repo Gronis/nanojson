@@ -28,8 +28,12 @@ pub enum ParseErrorKind {
         type_name: &'static str,
         expected_fields: &'static [&'static str],
     },
-    DuplicateField { field: &'static str },
-    MissingField { field: &'static str },
+    DuplicateField {
+        field: &'static str,
+    },
+    MissingField {
+        field: &'static str,
+    },
     /// An object key contains backslash escape sequences; only plain (unescaped)
     /// keys are supported by `member`. Use `parser.string(buf)` to decode
     /// escaped keys into a scratch buffer.
@@ -84,12 +88,23 @@ impl core::fmt::Display for ParseErrorDisplay<'_> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         // Visual column after expanding tabs to 4-space tab stops.
         fn visual_width(s: &str) -> usize {
-            s.chars().fold(0, |acc, c| if c == '\t' { (acc / 4 + 1) * 4 } else { acc + 1 })
+            s.chars().fold(0, |acc, c| {
+                if c == '\t' {
+                    (acc / 4 + 1) * 4
+                } else {
+                    acc + 1
+                }
+            })
         }
         fn count_digits(mut n: usize) -> usize {
-            if n == 0 { return 1; }
+            if n == 0 {
+                return 1;
+            }
             let mut d = 0;
-            while n > 0 { d += 1; n /= 10; }
+            while n > 0 {
+                d += 1;
+                n /= 10;
+            }
             d
         }
 
@@ -115,7 +130,7 @@ impl core::fmt::Display for ParseErrorDisplay<'_> {
         let line_number = bytes[..line_start].iter().filter(|&&b| b == b'\n').count() + 1;
 
         // Visual column of the error (tab-aware) and total visual width of the line.
-        let visual_col   = visual_width(&src[line_start..offset]);
+        let visual_col = visual_width(&src[line_start..offset]);
         let total_visual = visual_width(line);
 
         // Window of at most MAX_WIDTH visual columns centered on the error.
@@ -128,46 +143,65 @@ impl core::fmt::Display for ParseErrorDisplay<'_> {
             (s, e)
         };
 
-        let left_dots  = win_start > 0;
+        let left_dots = win_start > 0;
         let right_dots = win_end < total_visual;
 
         // Source line with gutter: "10 | {snippet}"
         let digits = count_digits(line_number);
         write!(f, "{} | ", line_number)?;
-        if left_dots { f.write_str("...")?; }
+        if left_dots {
+            f.write_str("...")?;
+        }
         let mut vis = 0usize;
         for c in line.chars() {
-            if vis >= win_end { break; }
-            let w = if c == '\t' { (vis / 4 + 1) * 4 - vis } else { 1 };
+            if vis >= win_end {
+                break;
+            }
+            let w = if c == '\t' {
+                (vis / 4 + 1) * 4 - vis
+            } else {
+                1
+            };
             if vis >= win_start {
                 if c == '\t' {
-                    for _ in 0..w { f.write_str(" ")?; }
+                    for _ in 0..w {
+                        f.write_str(" ")?;
+                    }
                 } else {
                     write!(f, "{c}")?;
                 }
             }
             vis += w;
         }
-        if right_dots { f.write_str("...")?; }
+        if right_dots {
+            f.write_str("...")?;
+        }
         writeln!(f)?;
 
         // Column of the pointer within the displayed snippet.
         let col_in_window = (visual_col - win_start) + if left_dots { 3 } else { 0 };
 
         // Pointer line: "   |         ^"
-        for _ in 0..digits { f.write_str(" ")?; }
+        for _ in 0..digits {
+            f.write_str(" ")?;
+        }
         f.write_str(" | ")?;
-        for _ in 0..col_in_window { f.write_str(" ")?; }
+        for _ in 0..col_in_window {
+            f.write_str(" ")?;
+        }
         writeln!(f, "^")?;
 
         // Error message: "   |         expected ..."
-        for _ in 0..digits { f.write_str(" ")?; }
+        for _ in 0..digits {
+            f.write_str(" ")?;
+        }
         f.write_str(" | ")?;
-        for _ in 0..col_in_window { f.write_str(" ")?; }
+        for _ in 0..col_in_window {
+            f.write_str(" ")?;
+        }
         write!(f, "{}", self.error.kind)
     }
 }
-
 
 impl core::fmt::Display for WriteError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -180,17 +214,17 @@ impl core::fmt::Display for WriteError {
 impl core::fmt::Display for ParseErrorKind {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
-            ParseErrorKind::UnexpectedToken { expected, got } =>
-                write!(f, "expected {expected}, got {got}"),
-            ParseErrorKind::UnexpectedEof =>
-                f.write_str("unexpected end of input"),
-            ParseErrorKind::InvalidEscape(b) =>
-                write!(f, "invalid escape: \\{}", *b as char),
-            ParseErrorKind::StringBufferOverflow =>
-                f.write_str("string exceeds scratch buffer"),
-            ParseErrorKind::InvalidUtf8 =>
-                f.write_str("invalid UTF-8 in string"),
-            ParseErrorKind::UnknownField { type_name, expected_fields } => {
+            ParseErrorKind::UnexpectedToken { expected, got } => {
+                write!(f, "expected {expected}, got {got}")
+            }
+            ParseErrorKind::UnexpectedEof => f.write_str("unexpected end of input"),
+            ParseErrorKind::InvalidEscape(b) => write!(f, "invalid escape: \\{}", *b as char),
+            ParseErrorKind::StringBufferOverflow => f.write_str("string exceeds scratch buffer"),
+            ParseErrorKind::InvalidUtf8 => f.write_str("invalid UTF-8 in string"),
+            ParseErrorKind::UnknownField {
+                type_name,
+                expected_fields,
+            } => {
                 if type_name.is_empty() {
                     f.write_str("unknown field")?;
                 } else {
@@ -202,19 +236,18 @@ impl core::fmt::Display for ParseErrorKind {
                     fields => {
                         f.write_str(", expected one of: ")?;
                         for (i, name) in fields.iter().enumerate() {
-                            if i > 0 { f.write_str(", ")?; }
+                            if i > 0 {
+                                f.write_str(", ")?;
+                            }
                             write!(f, "`{name}`")?;
                         }
                         Ok(())
                     }
                 }
             }
-            ParseErrorKind::MissingField { field } =>
-                write!(f, "missing required field `{field}`"),
-            ParseErrorKind::DuplicateField { field } =>
-                write!(f, "duplicate field `{field}`"),
-            ParseErrorKind::KeyHasEscapes =>
-                f.write_str("object key contains escape sequences"),
+            ParseErrorKind::MissingField { field } => write!(f, "missing required field `{field}`"),
+            ParseErrorKind::DuplicateField { field } => write!(f, "duplicate field `{field}`"),
+            ParseErrorKind::KeyHasEscapes => f.write_str("object key contains escape sequences"),
         }
     }
 }

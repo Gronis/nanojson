@@ -1,5 +1,5 @@
-use proc_macro::TokenStream;
 use crate::parse_item::{ItemKind, ParsedField, ParsedItem, ParsedVariant, VariantFields};
+use proc_macro::TokenStream;
 
 fn tts_to_string(tts: &[proc_macro::TokenTree]) -> String {
     use proc_macro::{Spacing, TokenTree};
@@ -126,9 +126,7 @@ fn gen_serialize_enum(variants: &[ParsedVariant]) -> Result<String, TokenStream>
             }
             VariantFields::Named(fields) => {
                 // Pattern: Self::Variant { field1, field2, ... }
-                let pat_fields: String = fields.iter()
-                    .map(|f| format!("{}, ", f.name))
-                    .collect();
+                let pat_fields: String = fields.iter().map(|f| format!("{}, ", f.name)).collect();
                 let mut body = String::new();
                 body.push_str("__json.object_begin()?;");
                 body.push_str(&format!("__json.member({jname})?;"));
@@ -141,9 +139,7 @@ fn gen_serialize_enum(variants: &[ParsedVariant]) -> Result<String, TokenStream>
                          ::nanojson::Serialize::serialize({fname}, __json)?;"
                     );
                     if let Some(predicate) = &f.skip_serializing_if {
-                        body.push_str(&format!(
-                            "if !({predicate})({fname}) {{ {serialize} }}"
-                        ));
+                        body.push_str(&format!("if !({predicate})({fname}) {{ {serialize} }}"));
                     } else {
                         body.push_str(&serialize);
                     }
@@ -176,7 +172,8 @@ pub(crate) fn gen_deserialize(item: &ParsedItem) -> Result<TokenStream, TokenStr
     let where_clause = if lifetimes.is_empty() {
         String::new()
     } else {
-        let bounds: String = lifetimes.iter()
+        let bounds: String = lifetimes
+            .iter()
             .map(|lt| format!("'__src: '{lt}, "))
             .collect();
         format!("where {bounds}")
@@ -233,7 +230,8 @@ fn gen_deserialize_object_fields(
     }
 
     // Build a static slice literal of valid JSON field names for error reporting.
-    let field_names: String = fields.iter()
+    let field_names: String = fields
+        .iter()
         .map(|f| format!("{}, ", escape_rust_str(&f.json_name)))
         .collect();
     let expected_fields_expr = format!("&[{field_names}]");
@@ -295,10 +293,13 @@ fn gen_deserialize_enum(name: &str, variants: &[ParsedVariant]) -> Result<String
 
     // For unit enums, read a string and match it.
     // For enums with struct variants, read an object with one key.
-    let all_unit = variants.iter().all(|v| matches!(v.fields, VariantFields::Unit));
+    let all_unit = variants
+        .iter()
+        .all(|v| matches!(v.fields, VariantFields::Unit));
 
     // Static slice of all variant JSON names for error reporting.
-    let variant_names: String = variants.iter()
+    let variant_names: String = variants
+        .iter()
         .map(|v| format!("{}, ", escape_rust_str(&v.json_name)))
         .collect();
     let expected_variants_expr = format!("&[{variant_names}]");
@@ -363,7 +364,9 @@ fn gen_deserialize_enum(name: &str, variants: &[ParsedVariant]) -> Result<String
         // ---- object path: struct variants + optional {"Unit": null} ----
         code.push_str("} else {");
         code.push_str("__json.object_begin()?;");
-        code.push_str("let __result = if let ::core::option::Option::Some(__tag) = __json.member()? {");
+        code.push_str(
+            "let __result = if let ::core::option::Option::Some(__tag) = __json.member()? {",
+        );
         code.push_str("match __tag {");
         for v in variants {
             let vname = &v.name;
@@ -420,12 +423,12 @@ fn escape_rust_str(s: &str) -> String {
     out.push('"');
     for c in s.chars() {
         match c {
-            '"'  => out.push_str("\\\""),
+            '"' => out.push_str("\\\""),
             '\\' => out.push_str("\\\\"),
             '\n' => out.push_str("\\n"),
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
-            c    => out.push(c),
+            c => out.push(c),
         }
     }
     out.push('"');

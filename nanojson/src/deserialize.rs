@@ -168,7 +168,9 @@ impl<'src, 'buf> Parser<'src, 'buf> {
         // Number: optional '-', integer, optional fraction, optional exponent.
         if ch == b'-' || ch.is_ascii_digit() {
             let start = self.pos;
-            if ch == b'-' { self.pos += 1; }
+            if ch == b'-' {
+                self.pos += 1;
+            }
             match self.src.get(self.pos).copied() {
                 Some(b'0') => {
                     self.pos += 1;

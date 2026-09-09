@@ -1,6 +1,6 @@
 extern crate std;
 
-use nanojson::{Serialize, Deserialize};
+use nanojson::{Deserialize, Serialize};
 
 // -----------------------------
 // Deep nested structures
@@ -101,26 +101,28 @@ fn main() {
             },
             Thread {
                 name: "Rust".to_string(),
-                posts: vec![
-                    Post {
-                        id: 3,
-                        title: "Ownership".to_string(),
-                        body: "Let's discuss ownership.".to_string(),
-                        comments: vec![
-                            Comment {
-                                user: "charlie".to_string(),
-                                message: "It's tricky at first.".to_string(),
-                            }
-                        ],
-                    }
-                ],
-            }
+                posts: vec![Post {
+                    id: 3,
+                    title: "Ownership".to_string(),
+                    body: "Let's discuss ownership.".to_string(),
+                    comments: vec![Comment {
+                        user: "charlie".to_string(),
+                        message: "It's tricky at first.".to_string(),
+                    }],
+                }],
+            },
         ],
 
         activity_feed: vec![
             Activity::View { post_id: 1 },
-            Activity::React { post_id: 1, reaction: Reaction::Like },
-            Activity::Comment { post_id: 2, message: "Important!".to_string() },
+            Activity::React {
+                post_id: 1,
+                reaction: Reaction::Like,
+            },
+            Activity::Comment {
+                post_id: 2,
+                message: "Important!".to_string(),
+            },
         ],
 
         category_tree: Box::new(Node {
@@ -210,8 +212,12 @@ fn main() {
         Ok(parsed) => {
             std::println!("\nParsed from raw JSON:\n{:?}", parsed);
         }
-        Err(e) =>  e.print(raw),
+        Err(e) => e.print(raw),
     }
 }
 
-#[cfg(test)] #[test] fn test_main() { main() }
+#[cfg(test)]
+#[test]
+fn test_main() {
+    main()
+}

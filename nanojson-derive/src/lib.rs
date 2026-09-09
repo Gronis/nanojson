@@ -2,9 +2,9 @@ extern crate proc_macro;
 
 use proc_macro::TokenStream;
 
+mod codegen;
 mod helpers;
 mod parse_item;
-mod codegen;
 
 #[proc_macro_derive(Serialize, attributes(nanojson))]
 pub fn derive_serialize(input: TokenStream) -> TokenStream {

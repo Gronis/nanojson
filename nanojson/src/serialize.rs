@@ -63,11 +63,11 @@ impl<E> From<E> for SerializeError<E> {
 impl<E: core::fmt::Display> core::fmt::Display for SerializeError<E> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
-            Self::Write(e)          => write!(f, "write error: {e}"),
-            Self::DepthExceeded     => f.write_str("nesting depth exceeded"),
-            Self::InvalidState      => f.write_str("invalid serializer call order"),
-            Self::InvalidValue(m)   => write!(f, "invalid value: {m}"),
-            Self::InvalidUtf8(off)  => write!(f, "invalid utf-8 generated at: {off}"),
+            Self::Write(e) => write!(f, "write error: {e}"),
+            Self::DepthExceeded => f.write_str("nesting depth exceeded"),
+            Self::InvalidState => f.write_str("invalid serializer call order"),
+            Self::InvalidValue(m) => write!(f, "invalid value: {m}"),
+            Self::InvalidUtf8(off) => write!(f, "invalid utf-8 generated at: {off}"),
         }
     }
 }
@@ -86,7 +86,11 @@ impl<W: Write, const DEPTH: usize> Serializer<W, DEPTH> {
     pub fn new(writer: W) -> Self {
         Self {
             writer,
-            scopes: [Scope { kind: ScopeKind::Array, tail: false, key: false }; DEPTH],
+            scopes: [Scope {
+                kind: ScopeKind::Array,
+                tail: false,
+                key: false,
+            }; DEPTH],
             depth: 0,
             pp: 0,
         }
@@ -154,7 +158,11 @@ impl<W: Write, const DEPTH: usize> Serializer<W, DEPTH> {
         if self.depth >= DEPTH {
             return Err(SerializeError::DepthExceeded);
         }
-        self.scopes[self.depth] = Scope { kind, tail: false, key: false };
+        self.scopes[self.depth] = Scope {
+            kind,
+            tail: false,
+            key: false,
+        };
         self.depth += 1;
         Ok(())
     }
@@ -182,7 +190,10 @@ impl<W: Write, const DEPTH: usize> Serializer<W, DEPTH> {
 
     /// Format any Display value into a 40-byte stack buffer and write the bytes.
     /// 40 bytes covers i128::MIN ("-170141183460469231731687303715884105728").
-    fn write_display<T: core::fmt::Display>(&mut self, val: T) -> Result<(), SerializeError<W::Error>> {
+    fn write_display<T: core::fmt::Display>(
+        &mut self,
+        val: T,
+    ) -> Result<(), SerializeError<W::Error>> {
         let mut buf = [0u8; 40];
         let mut pos = 0usize;
         struct Buf<'a>(&'a mut [u8], &'a mut usize);
@@ -190,7 +201,9 @@ impl<W: Write, const DEPTH: usize> Serializer<W, DEPTH> {
             fn write_str(&mut self, s: &str) -> core::fmt::Result {
                 let b = s.as_bytes();
                 let end = *self.1 + b.len();
-                if end > self.0.len() { return Err(core::fmt::Error); }
+                if end > self.0.len() {
+                    return Err(core::fmt::Error);
+                }
                 self.0[*self.1..end].copy_from_slice(b);
                 *self.1 = end;
                 Ok(())
@@ -206,19 +219,45 @@ impl<W: Write, const DEPTH: usize> Serializer<W, DEPTH> {
         while i < bytes.len() {
             let ch = bytes[i];
             match ch {
-                b'"'  => { self.write(b"\\\"")?; i += 1; }
-                b'\\' => { self.write(b"\\\\")?; i += 1; }
-                0x08  => { self.write(b"\\b")?;  i += 1; }
-                0x09  => { self.write(b"\\t")?;  i += 1; }
-                0x0A  => { self.write(b"\\n")?;  i += 1; }
-                0x0B  => { self.escape_byte(ch)?;  i += 1; }
-                0x0C  => { self.write(b"\\f")?;  i += 1; }
-                0x0D  => { self.write(b"\\r")?;  i += 1; }
+                b'"' => {
+                    self.write(b"\\\"")?;
+                    i += 1;
+                }
+                b'\\' => {
+                    self.write(b"\\\\")?;
+                    i += 1;
+                }
+                0x08 => {
+                    self.write(b"\\b")?;
+                    i += 1;
+                }
+                0x09 => {
+                    self.write(b"\\t")?;
+                    i += 1;
+                }
+                0x0A => {
+                    self.write(b"\\n")?;
+                    i += 1;
+                }
+                0x0B => {
+                    self.escape_byte(ch)?;
+                    i += 1;
+                }
+                0x0C => {
+                    self.write(b"\\f")?;
+                    i += 1;
+                }
+                0x0D => {
+                    self.write(b"\\r")?;
+                    i += 1;
+                }
                 0x20..=0x7E => {
                     // printable ASCII — emit a run at once
                     let start = i;
-                    while i < bytes.len() && matches!(bytes[i], 0x20..=0x7E)
-                        && bytes[i] != b'"' && bytes[i] != b'\\'
+                    while i < bytes.len()
+                        && matches!(bytes[i], 0x20..=0x7E)
+                        && bytes[i] != b'"'
+                        && bytes[i] != b'\\'
                     {
                         i += 1;
                     }
@@ -283,7 +322,9 @@ impl<W: Write, const DEPTH: usize> Serializer<W, DEPTH> {
 
     pub fn float(&mut self, v: f64) -> Result<(), SerializeError<W::Error>> {
         if !v.is_finite() {
-            return Err(SerializeError::InvalidValue("float must be finite (not NaN or Infinity)"));
+            return Err(SerializeError::InvalidValue(
+                "float must be finite (not NaN or Infinity)",
+            ));
         }
         self.element_begin()?;
         self.write_display(v)?;
@@ -382,20 +423,23 @@ impl<W: Write, const DEPTH: usize> Serializer<W, DEPTH> {
     fn escape_byte(&mut self, ch: u8) -> Result<(), SerializeError<W::Error>> {
         const HEX: &[u8; 16] = b"0123456789abcdef";
         self.write(b"\\u00")?;
-        self.write(&[
-            HEX[(ch >> 4) as usize],
-            HEX[(ch & 0x0F) as usize],
-        ])?;
+        self.write(&[HEX[(ch >> 4) as usize], HEX[(ch & 0x0F) as usize]])?;
         Ok(())
     }
 }
 
 fn utf8_char_len(first_byte: u8) -> usize {
-    if first_byte & 0x80 == 0 { 1 }
-    else if first_byte & 0xE0 == 0xC0 { 2 }
-    else if first_byte & 0xF0 == 0xE0 { 3 }
-    else if first_byte & 0xF8 == 0xF0 { 4 }
-    else { 1 } // invalid lead byte, treat as single
+    if first_byte & 0x80 == 0 {
+        1
+    } else if first_byte & 0xE0 == 0xC0 {
+        2
+    } else if first_byte & 0xF0 == 0xE0 {
+        3
+    } else if first_byte & 0xF8 == 0xF0 {
+        4
+    } else {
+        1
+    } // invalid lead byte, treat as single
 }
 
 /// Trait for types that can serialize themselves as JSON.
@@ -486,7 +530,10 @@ impl<T: Serialize> Serialize for alloc::boxed::Box<T> {
 
 macro_rules! impl_serialize_map {
     ($($bound:tt)*) => {
-        fn serialize<__W: Write>(&self, ser: &mut Serializer<__W>) -> Result<(), SerializeError<__W::Error>> {
+        fn serialize<__W: Write>(
+            &self,
+            ser: &mut Serializer<__W>,
+        ) -> Result<(), SerializeError<__W::Error>> {
             ser.object_begin()?;
             for (k, v) in self {
                 ser.member(k.as_ref())?;
@@ -535,7 +582,9 @@ impl Serialize for () {
 fn stringify_sized_impl<'buf>(
     buf: &'buf mut [u8],
     pp: usize,
-    f: impl FnOnce(&mut Serializer<&mut crate::write::SliceWriter<'_>>) -> Result<(), SerializeError<WriteError>>,
+    f: impl FnOnce(
+        &mut Serializer<&mut crate::write::SliceWriter<'_>>,
+    ) -> Result<(), SerializeError<WriteError>>,
 ) -> Result<&'buf str, SerializeError<WriteError>> {
     let mut w = crate::write::SliceWriter::new(buf);
     let mut ser = Serializer::with_pretty(&mut w, pp);
@@ -560,7 +609,9 @@ fn stringify_sized_impl<'buf>(
 #[inline]
 pub fn stringify_sized_as<'buf>(
     buf: &'buf mut [u8],
-    f: impl FnOnce(&mut Serializer<&mut crate::write::SliceWriter<'_>>) -> Result<(), SerializeError<WriteError>>,
+    f: impl FnOnce(
+        &mut Serializer<&mut crate::write::SliceWriter<'_>>,
+    ) -> Result<(), SerializeError<WriteError>>,
 ) -> Result<&'buf str, SerializeError<WriteError>> {
     stringify_sized_impl(buf, 0, f)
 }
@@ -597,7 +648,9 @@ pub fn stringify_sized<'buf, T: Serialize>(
 pub fn stringify_sized_pretty_as<'buf>(
     buf: &'buf mut [u8],
     indent: usize,
-    f: impl FnOnce(&mut Serializer<&mut crate::write::SliceWriter<'_>>) -> Result<(), SerializeError<WriteError>>,
+    f: impl FnOnce(
+        &mut Serializer<&mut crate::write::SliceWriter<'_>>,
+    ) -> Result<(), SerializeError<WriteError>>,
 ) -> Result<&'buf str, SerializeError<WriteError>> {
     stringify_sized_impl(buf, indent, f)
 }
@@ -638,7 +691,9 @@ pub fn stringify_sized_pretty<'buf, T: Serialize>(
 /// ```
 #[inline]
 pub fn measure(
-    f: impl FnOnce(&mut Serializer<&mut crate::write::SizeCounter>) -> Result<(), SerializeError<core::convert::Infallible>>,
+    f: impl FnOnce(
+        &mut Serializer<&mut crate::write::SizeCounter>,
+    ) -> Result<(), SerializeError<core::convert::Infallible>>,
 ) -> usize {
     let mut counter = crate::write::SizeCounter::new();
     let mut ser = Serializer::new(&mut counter);
@@ -650,7 +705,9 @@ pub fn measure(
 #[cfg(feature = "std")]
 fn serialize_to_vec(
     pp: usize,
-    f: impl FnOnce(&mut Serializer<std::vec::Vec<u8>>) -> Result<(), SerializeError<core::convert::Infallible>>,
+    f: impl FnOnce(
+        &mut Serializer<std::vec::Vec<u8>>,
+    ) -> Result<(), SerializeError<core::convert::Infallible>>,
 ) -> Result<std::vec::Vec<u8>, SerializeError<core::convert::Infallible>> {
     let mut ser: Serializer<_> = Serializer::with_pretty(std::vec::Vec::new(), pp);
     f(&mut ser)?;
@@ -697,7 +754,9 @@ pub fn stringify<T: Serialize>(
 #[cfg(feature = "std")]
 #[inline]
 pub fn stringify_as(
-    f: impl FnOnce(&mut Serializer<std::vec::Vec<u8>>) -> Result<(), SerializeError<core::convert::Infallible>>,
+    f: impl FnOnce(
+        &mut Serializer<std::vec::Vec<u8>>,
+    ) -> Result<(), SerializeError<core::convert::Infallible>>,
 ) -> Result<std::string::String, SerializeError<core::convert::Infallible>> {
     vec_to_string(serialize_to_vec(0, f)?)
 }
@@ -735,7 +794,9 @@ pub fn stringify_pretty<T: Serialize>(
 #[inline]
 pub fn stringify_pretty_as(
     indent: usize,
-    f: impl FnOnce(&mut Serializer<std::vec::Vec<u8>>) -> Result<(), SerializeError<core::convert::Infallible>>,
+    f: impl FnOnce(
+        &mut Serializer<std::vec::Vec<u8>>,
+    ) -> Result<(), SerializeError<core::convert::Infallible>>,
 ) -> Result<std::string::String, SerializeError<core::convert::Infallible>> {
     vec_to_string(serialize_to_vec(indent, f)?)
 }
@@ -749,7 +810,9 @@ fn apply_smart_format(
     line_width: usize,
     indent: usize,
 ) -> std::vec::Vec<u8> {
-    if compact.is_empty() { return compact };
+    if compact.is_empty() {
+        return compact;
+    };
     let mut out = std::vec::Vec::with_capacity(compact.len() * 2);
     smart_format(&compact, &mut 0, &mut out, line_width, indent, 0);
     out
@@ -762,8 +825,11 @@ fn skip_string_end(input: &[u8], pos: &mut usize) {
     loop {
         match input[*pos] {
             b'\\' => *pos += 2, // skip escape + next byte
-            b'"'  => { *pos += 1; return; }
-            _     => *pos += 1,
+            b'"' => {
+                *pos += 1;
+                return;
+            }
+            _ => *pos += 1,
         }
     }
 }
@@ -775,14 +841,19 @@ fn find_container_end(input: &[u8], start: usize) -> usize {
     let mut depth = 1usize;
     loop {
         match input[pos] {
-            b'"'        => skip_string_end(input, &mut pos),
-            b'{' | b'[' => { depth += 1; pos += 1; }
+            b'"' => skip_string_end(input, &mut pos),
+            b'{' | b'[' => {
+                depth += 1;
+                pos += 1;
+            }
             b'}' | b']' => {
                 pos += 1;
                 depth -= 1;
-                if depth == 0 { return pos; }
+                if depth == 0 {
+                    return pos;
+                }
             }
-            _           => pos += 1,
+            _ => pos += 1,
         }
     }
 }
@@ -822,9 +893,12 @@ fn spaced_len(input: &[u8], start: usize, end: usize) -> usize {
     let mut pos = start;
     while pos < end {
         match input[pos] {
-            b'"'        => skip_string_end(input, &mut pos),
-            b':' | b',' => { len += 1; pos += 1; }
-            _           => pos += 1,
+            b'"' => skip_string_end(input, &mut pos),
+            b':' | b',' => {
+                len += 1;
+                pos += 1;
+            }
+            _ => pos += 1,
         }
     }
     len
@@ -871,7 +945,11 @@ fn measure_value(input: &[u8], scan: usize, line_width: usize) -> (usize, bool) 
     let val_end = find_value_end(input, scan);
     let is_container = matches!(input[scan], b'{' | b'[');
     let inline = !is_container || val_end - scan <= line_width;
-    let display = if inline { spaced_len(input, scan, val_end) } else { 0 };
+    let display = if inline {
+        spaced_len(input, scan, val_end)
+    } else {
+        0
+    };
     (display, inline)
 }
 
@@ -930,8 +1008,8 @@ fn format_expanded(
 
         // ---- Decide placement ----
         let sep = if first { 0 } else { 2 }; // len of ", "
-        let needs_new_line = !first
-            && (!value_is_inline || current_col + sep + elem_display_len > line_width);
+        let needs_new_line =
+            !first && (!value_is_inline || current_col + sep + elem_display_len > line_width);
 
         if needs_new_line {
             out.extend_from_slice(b",\n");
@@ -1029,9 +1107,15 @@ fn smart_format(
 pub fn stringify_compact_as(
     line_width: usize,
     indent: usize,
-    f: impl FnOnce(&mut Serializer<std::vec::Vec<u8>>) -> Result<(), SerializeError<core::convert::Infallible>>,
+    f: impl FnOnce(
+        &mut Serializer<std::vec::Vec<u8>>,
+    ) -> Result<(), SerializeError<core::convert::Infallible>>,
 ) -> Result<std::string::String, SerializeError<core::convert::Infallible>> {
-    vec_to_string(apply_smart_format(serialize_to_vec(0, f)?, line_width, indent))
+    vec_to_string(apply_smart_format(
+        serialize_to_vec(0, f)?,
+        line_width,
+        indent,
+    ))
 }
 
 /// Serialize a value into a smart-pretty-printed heap-allocated [`String`].
@@ -1091,22 +1175,34 @@ pub struct SmartSerializer {
 impl SmartSerializer {
     /// Create a new smart compact pretty-printer with the given `line_width` and `indent`.
     pub fn with_compact(line_width: usize, indent: usize) -> Self {
-        Self { inner: Serializer::new(std::vec::Vec::new()), line_width, indent }
+        Self {
+            inner: Serializer::new(std::vec::Vec::new()),
+            line_width,
+            indent,
+        }
     }
 
     /// Finish serialization, smart-format the output, and return the resulting [`String`].
     pub fn finish(self) -> Result<std::string::String, SerializeError<core::convert::Infallible>> {
-        vec_to_string(apply_smart_format(self.inner.into_writer(), self.line_width, self.indent))
+        vec_to_string(apply_smart_format(
+            self.inner.into_writer(),
+            self.line_width,
+            self.indent,
+        ))
     }
 }
 
 #[cfg(feature = "std")]
 impl core::ops::Deref for SmartSerializer {
     type Target = Serializer<std::vec::Vec<u8>>;
-    fn deref(&self) -> &Self::Target { &self.inner }
+    fn deref(&self) -> &Self::Target {
+        &self.inner
+    }
 }
 
 #[cfg(feature = "std")]
 impl core::ops::DerefMut for SmartSerializer {
-    fn deref_mut(&mut self) -> &mut Self::Target { &mut self.inner }
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.inner
+    }
 }

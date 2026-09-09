@@ -30,17 +30,24 @@ impl From<SerializeError<WriteError>> for Error {
 #[test]
 fn test_readme() {
     let result = test_readme_impl();
-    assert!(result.is_ok(), "test_readme_impl failed: {:?}", result.err());
+    assert!(
+        result.is_ok(),
+        "test_readme_impl failed: {:?}",
+        result.err()
+    );
 }
 
 #[allow(unused)]
 fn test_readme_impl() -> Result<(), Error> {
-
-    let entity = Entity { id: 42, active: true, health: 100, position: Vec2 { x: 0, y: 0 } };
+    let entity = Entity {
+        id: 42,
+        active: true,
+        health: 100,
+        position: Vec2 { x: 0, y: 0 },
+    };
     // ------------------------------------------------
     // std tier
     // ------------------------------------------------
-
 
     // Serialization
     // One-liner for a derived type
@@ -49,8 +56,10 @@ fn test_readme_impl() -> Result<(), Error> {
     // Closure form for hand-written JSON
     let json: String = nanojson::stringify_as(|s| {
         s.object_begin()?;
-          s.member("name")?; s.string("Alice")?;
-          s.member("age")?;  s.integer(30)?;
+        s.member("name")?;
+        s.string("Alice")?;
+        s.member("age")?;
+        s.integer(30)?;
         s.object_end()
     })?;
 
@@ -64,12 +73,13 @@ fn test_readme_impl() -> Result<(), Error> {
     let json = r#"{"x": 3, "y": 4}"#;
     let (x, y) = nanojson::parse_as(json.as_bytes(), |p| {
         p.object_begin()?;
-        let mut x = 0i64; let mut y = 0i64;
+        let mut x = 0i64;
+        let mut y = 0i64;
         while let Some(k) = p.member()? {
             match k {
                 "x" => x = p.integer()?,
                 "y" => y = p.integer()?,
-                _   => {}
+                _ => {}
             }
         }
         p.object_end()?;
@@ -88,8 +98,10 @@ fn test_readme_impl() -> Result<(), Error> {
     // Closure form
     let json = nanojson::stringify_sized_as(&mut buf, |s| {
         s.object_begin()?;
-          s.member("name")?; s.string("Alice")?;
-          s.member("age")?;  s.integer(30)?;
+        s.member("name")?;
+        s.string("Alice")?;
+        s.member("age")?;
+        s.integer(30)?;
         s.object_end()
     })?;
 
@@ -102,33 +114,32 @@ fn test_readme_impl() -> Result<(), Error> {
     let json = r#"{"x": 3, "y": 4}"#.as_bytes();
     let (x, y) = nanojson::parse_sized_as(&mut [0; 64], json, |p| {
         p.object_begin()?;
-        let mut x = 0i64; let mut y = 0i64;
+        let mut x = 0i64;
+        let mut y = 0i64;
         while let Some(k) = p.member()? {
             match k {
                 "x" => x = p.integer()?,
                 "y" => y = p.integer()?,
-                _   => {}
+                _ => {}
             }
         }
         p.object_end()?;
         Ok((x, y))
     })?;
 
-
     // Size estimation
     let n = nanojson::measure(|s| entity.serialize(s));
     // n is the exact byte count — use it to pick N in stringify_sized / parse_sized.
 
-
     // Derive macros
     // Add nanojson-derive as a dev-dependency and annotate your types:
 
-    use nanojson::{Serialize, Deserialize};
+    use nanojson::{Deserialize, Serialize};
 
     #[derive(Serialize, Deserialize, Debug, PartialEq)]
     struct Vec2 {
         #[nanojson(default)] // Allow member to be default initialized if
-        x: i64,              // omitted during parsing.
+        x: i64, // omitted during parsing.
         #[nanojson(default)]
         y: i64,
     }
@@ -138,7 +149,7 @@ fn test_readme_impl() -> Result<(), Error> {
         id: i64,
         #[nanojson(rename = "is_active")]
         active: bool,
-        position: Vec2,   // nested derived struct — works automatically
+        position: Vec2, // nested derived struct — works automatically
         health: i64,
     }
 
@@ -160,7 +171,12 @@ fn test_readme_impl() -> Result<(), Error> {
     }
 
     // std tier roundtrip
-    let entity = Entity { id: 42, active: true, position: Vec2 { x: 10, y: -5 }, health: 100 };
+    let entity = Entity {
+        id: 42,
+        active: true,
+        position: Vec2 { x: 10, y: -5 },
+        health: 100,
+    };
 
     let json: String = nanojson::stringify(&entity)?;
     // {"id":42,"is_active":true,"position":{"x":10,"y":-5},"health":100}
