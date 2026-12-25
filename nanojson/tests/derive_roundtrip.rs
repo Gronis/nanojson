@@ -1173,6 +1173,58 @@ fn test_default_roundtrip() {
 }
 
 // ============================================================
+// ---- Types defined by a macro_rules macro ----
+// ============================================================
+
+macro_rules! define_struct {
+    ($vis:vis struct $name:ident { $($(#[$attr:meta])* $field_vis:vis $field:ident: $ty:ty),* $(,)? }) => {
+        #[derive(Serialize, Deserialize, Debug, PartialEq)]
+        $vis struct $name { $($(#[$attr])* $field_vis $field: $ty),* }
+    };
+}
+macro_rules! define_renamed {
+    ($name:ident, $key:literal) => {
+        #[derive(Serialize, Deserialize, Debug, PartialEq)]
+        struct $name {
+            #[nanojson(rename = $key)]
+            value: i64,
+        }
+    };
+}
+define_struct!(
+    pub struct MacroPublic {
+        pub a: i64,
+        #[nanojson(rename = "bee")]
+        b: Option<i64>,
+    }
+);
+define_struct!(
+    struct MacroPrivate {
+        #[nanojson(default)]
+        a: i64,
+    }
+);
+define_renamed!(MacroRenamed, "key");
+
+#[test]
+fn test_macro_fragments_in_derive_input() {
+    let public = MacroPublic { a: 1, b: None };
+    assert_eq!(
+        nanojson::stringify(&public).unwrap(),
+        r#"{"a":1,"bee":null}"#
+    );
+    assert_eq!(roundtrip(&public), public);
+    assert_eq!(
+        nanojson::parse::<MacroPrivate>("{}").unwrap(),
+        MacroPrivate { a: 0 }
+    );
+    assert_eq!(
+        nanojson::stringify(&MacroRenamed { value: 1 }).unwrap(),
+        r#"{"key":1}"#
+    );
+}
+
+// ============================================================
 // ---- Generic field types (HashMap, nested generics) ----
 // ============================================================
 
