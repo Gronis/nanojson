@@ -1127,6 +1127,19 @@ fn test_unknown_field() {
     assert!(matches!(err.kind, ParseErrorKind::UnknownField { .. }));
 }
 
+#[test]
+fn test_display_offset_inside_a_character() {
+    // The offset counts bytes of the parsed source. The text to display can be another one:
+    // `from_utf8_lossy` replaces the 1 bad byte here with 3.
+    let src = b"\"\xff\\q\"";
+    let err = Parser::new(src, &mut [0u8; 16]).string().unwrap_err();
+    let shown = std::format!(
+        "{}",
+        err.display_with_source(&std::string::String::from_utf8_lossy(src))
+    );
+    assert!(shown.contains("invalid escape"), "{shown}");
+}
+
 // ============================================================
 // ---- Roundtrip ----
 // ============================================================
