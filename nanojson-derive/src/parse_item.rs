@@ -23,7 +23,8 @@ pub(crate) struct ParsedField {
     pub name_span: Span,
     /// Raw token trees for the field type.
     pub ty: Vec<TokenTree>,
-    /// JSON key name (from `#[nanojson(rename = "...")]` or the field ident).
+    /// JSON key name (from `#[nanojson(rename = "...")]` or the field ident), as a Rust
+    /// string literal with its quotes and escapes, ready to paste into generated code.
     pub json_name: String,
     /// If `#[nanojson(default)]` is present, use `Default::default()` when the
     /// field is absent from JSON instead of returning `MissingField`.
@@ -37,6 +38,7 @@ pub(crate) struct ParsedVariant {
     #[allow(dead_code)]
     pub name_span: Span,
     pub fields: VariantFields,
+    /// See [`ParsedField::json_name`].
     pub json_name: String,
 }
 
@@ -235,7 +237,7 @@ fn parse_nanojson_attr(ts: TokenStream, out: &mut FieldAttrs) -> Result<(), Toke
                             Some(TokenTree::Literal(lit)) => {
                                 let s = lit.to_string();
                                 if s.starts_with('"') && s.ends_with('"') {
-                                    s[1..s.len() - 1].to_string()
+                                    s
                                 } else {
                                     return compiler_error!(
                                         lit,
@@ -355,7 +357,7 @@ fn parse_named_fields(group: Group) -> Result<Vec<ParsedField>, TokenStream> {
 
         let (json_name, has_default, skip_serializing_if) = match parse_attrs(&attrs) {
             Ok(attrs) => (
-                attrs.rename.unwrap_or(name_str.clone()),
+                attrs.rename.unwrap_or(format!("{name_str:?}")),
                 attrs.has_default,
                 attrs.skip_serializing_if,
             ),
@@ -455,7 +457,7 @@ fn parse_variants(group: Group) -> Result<Vec<ParsedVariant>, TokenStream> {
 
         let json_name = match parse_attrs(&attrs)?.rename {
             Some(rename) => rename,
-            None => name_str.clone(),
+            None => format!("{name_str:?}"),
         };
 
         variants.push(ParsedVariant {
