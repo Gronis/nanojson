@@ -448,10 +448,10 @@ fn parse_variants(group: Group) -> Result<Vec<ParsedVariant>, TokenStream> {
             _ => VariantFields::Unit,
         };
 
-        // consume trailing comma
-        if let Some(TokenTree::Punct(p)) = toks.peek() {
-            if p.as_char() == ',' {
-                toks.next();
+        // Skip an explicit discriminant (`= expr`) and the trailing comma.
+        while let Some(tt) = toks.next() {
+            if matches!(&tt, TokenTree::Punct(p) if p.as_char() == ',') {
+                break;
             }
         }
 

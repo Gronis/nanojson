@@ -1243,6 +1243,20 @@ fn test_derive_hashmap_empty() {
     assert_eq!(v, back);
 }
 
+#[derive(Serialize, Deserialize, Debug, PartialEq)]
+enum Flag {
+    A = 1 << 0,
+    B = 1 << 1,
+    C,
+}
+
+#[test]
+fn test_enum_discriminants() {
+    let flags = std::vec![Flag::A, Flag::B, Flag::C];
+    assert_eq!(nanojson::stringify(&flags).unwrap(), r#"["A","B","C"]"#);
+    assert_eq!(roundtrip(&flags), flags);
+}
+
 // ============================================================
 // ---- Tuple enum variants ----
 // ============================================================
