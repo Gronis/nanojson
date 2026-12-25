@@ -1442,6 +1442,31 @@ fn test_f32_deserialize() {
     assert!((f32::deserialize(&mut Parser::new(b"1.5", &mut buf)).unwrap() - 1.5f32).abs() < 1e-6);
 }
 
+#[test]
+fn test_float_longer_than_40_chars() {
+    let values = [
+        1e40,
+        1e300,
+        f64::MAX,
+        f64::MIN,
+        1e-40,
+        1.2345678901234567e-25,
+        5e-324,
+    ];
+    for v in values {
+        let json = ser!(|s| v.serialize(s));
+        assert_eq!(
+            f64::deserialize(&mut Parser::new(json.as_bytes(), &mut [])).unwrap(),
+            v
+        );
+    }
+    let json = ser!(|s| f32::MIN_POSITIVE.serialize(s));
+    assert_eq!(
+        f32::deserialize(&mut Parser::new(json.as_bytes(), &mut [])).unwrap(),
+        f32::MIN_POSITIVE
+    );
+}
+
 #[cfg(feature = "std")]
 #[test]
 fn test_f64_roundtrip() {

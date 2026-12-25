@@ -188,29 +188,22 @@ impl<W: Write, const DEPTH: usize> Serializer<W, DEPTH> {
         self.write(close)
     }
 
-    /// Format any Display value into a 40-byte stack buffer and write the bytes.
-    /// 40 bytes covers i128::MIN ("-170141183460469231731687303715884105728").
+    /// Format any Display value straight into the writer. No buffer in between: a float
+    /// has no exponent in its Display form, so an `f64` can take over 300 bytes.
     fn write_display<T: core::fmt::Display>(
         &mut self,
         val: T,
     ) -> Result<(), SerializeError<W::Error>> {
-        let mut buf = [0u8; 40];
-        let mut pos = 0usize;
-        struct Buf<'a>(&'a mut [u8], &'a mut usize);
-        impl core::fmt::Write for Buf<'_> {
+        struct Sink<'a, W: Write>(&'a mut W, Result<(), W::Error>);
+        impl<W: Write> core::fmt::Write for Sink<'_, W> {
             fn write_str(&mut self, s: &str) -> core::fmt::Result {
-                let b = s.as_bytes();
-                let end = *self.1 + b.len();
-                if end > self.0.len() {
-                    return Err(core::fmt::Error);
-                }
-                self.0[*self.1..end].copy_from_slice(b);
-                *self.1 = end;
-                Ok(())
+                self.1 = self.0.write_bytes(s.as_bytes());
+                self.1.as_ref().map_err(|_| core::fmt::Error).copied()
             }
         }
-        let _ = core::fmt::write(&mut Buf(&mut buf, &mut pos), format_args!("{val}"));
-        self.write(&buf[..pos])
+        let mut sink = Sink(&mut self.writer, Ok(()));
+        let _ = core::fmt::write(&mut sink, format_args!("{val}"));
+        sink.1.map_err(SerializeError::Write)
     }
 
     fn write_string_escaped(&mut self, bytes: &[u8]) -> Result<(), SerializeError<W::Error>> {
