@@ -156,6 +156,17 @@ fn test_string_with_special_json_chars_as_key() {
     assert!(s.contains(r#""key\"with\"quotes""#));
 }
 
+#[cfg(feature = "std")]
+#[test]
+fn test_invalid_utf8_offset() {
+    // An overlong encoding passes the check in `string_bytes`, but not the one on the output.
+    let bad = |s: &mut Serializer<std::vec::Vec<u8>>| s.string_bytes(b"abc\xc0\x80");
+    assert!(matches!(
+        nanojson::stringify_as(bad),
+        Err(SerializeError::InvalidUtf8(4))
+    ));
+}
+
 // ============================================================
 // ---- Serializer: arrays and objects ----
 // ============================================================

@@ -719,7 +719,7 @@ fn vec_to_string(
     vec: std::vec::Vec<u8>,
 ) -> Result<std::string::String, SerializeError<core::convert::Infallible>> {
     std::string::String::from_utf8(vec)
-        .map_err(|e| SerializeError::InvalidUtf8(e.utf8_error().error_len().unwrap_or(0)))
+        .map_err(|e| SerializeError::InvalidUtf8(e.utf8_error().valid_up_to()))
 }
 
 /// Serialize a value into a heap-allocated [`String`].
