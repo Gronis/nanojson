@@ -109,7 +109,10 @@ impl core::fmt::Display for ParseErrorDisplay<'_> {
         }
 
         let src = self.src;
-        let offset = self.error.offset.min(src.len());
+        let mut offset = self.error.offset.min(src.len());
+        while !src.is_char_boundary(offset) {
+            offset -= 1;
+        }
         let bytes = src.as_bytes();
 
         // Find the line containing the error.
