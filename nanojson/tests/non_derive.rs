@@ -1620,6 +1620,12 @@ fn test_fixed_array_too_short() {
 }
 
 #[test]
+fn test_fixed_array_too_short_offset() {
+    let err = nanojson::parse_sized::<[i64; 3]>(&mut [], b"[11, 22 ]").unwrap_err();
+    assert_eq!(err.offset, 8); // the `]`, not the 22 before it
+}
+
+#[test]
 fn test_fixed_array_too_long() {
     let mut buf = [0u8; 8];
     let r: Result<[i32; 2], _> = Deserialize::deserialize(&mut Parser::new(b"[1,2,3]", &mut buf));
