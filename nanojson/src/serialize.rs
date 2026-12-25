@@ -863,20 +863,12 @@ fn find_value_end(input: &[u8], start: usize) -> usize {
             skip_string_end(input, &mut pos);
             pos
         }
-        b't' => start + 4,
-        b'f' => start + 5,
-        b'n' => start + 4,
-        _ => {
-            // number
-            let mut pos = start;
-            while pos < input.len() {
-                match input[pos] {
-                    b'0'..=b'9' | b'.' | b'e' | b'E' | b'+' | b'-' => pos += 1,
-                    _ => break,
-                }
-            }
-            pos
-        }
+        // Any other scalar runs to the next delimiter. Do not look at its characters:
+        // `number_raw` can have put anything here, e.g. `NaN`.
+        _ => input[start..]
+            .iter()
+            .position(|b| matches!(b, b',' | b'}' | b']'))
+            .map_or(input.len(), |len| start + len),
     }
 }
 

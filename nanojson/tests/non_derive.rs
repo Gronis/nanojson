@@ -1997,6 +1997,30 @@ fn test_compact_line_width_zero_expands_all() {
 
 #[cfg(feature = "std")]
 #[test]
+fn test_compact_ends_for_any_raw_number() {
+    // `number_raw` writes its bytes unchecked, so this is not JSON, but it must not hang or panic.
+    for raw in ["NaN", "inf", "-inf", "nan", "true"] {
+        let json = nanojson::stringify_compact_as(4, 2, |s| {
+            s.array_begin()?;
+            s.integer(1000)?;
+            s.number_raw(raw.as_bytes())?;
+            s.array_end()
+        })
+        .unwrap();
+        assert_eq!(
+            json,
+            std::format!(
+                "[
+  1000,
+  {raw}
+]"
+            )
+        );
+    }
+}
+
+#[cfg(feature = "std")]
+#[test]
 fn test_compact_motivating_example() {
     // Demonstrate the doc-example: outer object expands, short inner array stays compact.
     let json = nanojson::stringify_compact_as(20, 2, |s| {
