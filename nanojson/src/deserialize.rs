@@ -850,11 +850,8 @@ where
 #[cfg(feature = "arrayvec")]
 impl<'src, const N: usize> Deserialize<'src> for arrayvec::ArrayString<N> {
     fn deserialize<'buf>(parser: &mut Parser<'src, 'buf>) -> Result<Self, ParseError> {
-        let off = parser.error_offset();
-        let s = parser.string()?;
-        let off = off + s.as_bytes().len();
-        arrayvec::ArrayString::try_from(s)
-            .map_err(|_| ParseError::at(off, ParseErrorKind::StringBufferOverflow))
+        let s = arrayvec::ArrayString::try_from(parser.string()?).ok();
+        s.ok_or_else(|| ParseError::at(parser.error_offset(), ParseErrorKind::StringBufferOverflow))
     }
 }
 
