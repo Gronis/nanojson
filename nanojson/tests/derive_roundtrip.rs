@@ -722,6 +722,17 @@ fn test_stringify_sized_nested() {
     assert_eq!(person, person2);
 }
 
+#[test]
+fn test_measure_is_zero_on_error() {
+    let n = nanojson::measure(|s| {
+        for _ in 0..33 {
+            s.array_begin()?;
+        }
+        Ok(())
+    });
+    assert_eq!(n, 0);
+}
+
 // ============================================================
 // ---- std convenience helpers ----
 // ============================================================

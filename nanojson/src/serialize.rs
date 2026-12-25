@@ -678,7 +678,7 @@ pub fn stringify_sized_pretty<'buf, T: Serialize>(
 }
 
 /// Count the bytes that a closure would produce without writing anything.
-/// Returns the byte count; returns 0 if `DepthExceeded` is hit.
+/// Returns the byte count; returns 0 if the closure fails, e.g. with `DepthExceeded`.
 ///
 /// # Example
 /// ```
@@ -697,8 +697,10 @@ pub fn measure(
 ) -> usize {
     let mut counter = crate::write::SizeCounter::new();
     let mut ser = Serializer::new(&mut counter);
-    let _ = f(&mut ser);
-    counter.count
+    match f(&mut ser) {
+        Ok(()) => counter.count,
+        Err(_) => 0,
+    }
 }
 
 // Shared implementation for all heap-allocated variants; `pp=0` for compact, `pp>0` for pretty.
