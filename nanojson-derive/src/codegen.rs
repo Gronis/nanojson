@@ -304,6 +304,16 @@ fn gen_deserialize_enum(name: &str, variants: &[ParsedVariant]) -> Result<String
         .collect();
     let expected_variants_expr = format!("&[{variant_names}]");
     let tn = escape_rust_str(name);
+    // For a variant name read as a string value. `unknown_field_in` would point at the last
+    // object key instead, which is only right when the variant name is that key.
+    let unknown_value_expr = format!(
+        "::nanojson::ParseError {{ \
+            kind: ::nanojson::ParseErrorKind::UnknownField {{ \
+                type_name: {tn}, expected_fields: {expected_variants_expr} \
+            }}, \
+            offset: __json.error_offset() \
+        }}"
+    );
 
     if all_unit {
         code.push_str("let __tag = __json.string()?;");
@@ -316,9 +326,7 @@ fn gen_deserialize_enum(name: &str, variants: &[ParsedVariant]) -> Result<String
             ));
         }
         code.push_str(&format!(
-            "_ => ::core::result::Result::Err(\
-                __json.unknown_field_in({tn}, {expected_variants_expr})\
-            ),"
+            "_ => ::core::result::Result::Err({unknown_value_expr}),"
         ));
         code.push_str("}"); // match
     } else {
@@ -355,9 +363,7 @@ fn gen_deserialize_enum(name: &str, variants: &[ParsedVariant]) -> Result<String
             }
         }
         code.push_str(&format!(
-            "_ => return ::core::result::Result::Err(\
-                __json.unknown_field_in({tn}, {expected_variants_expr})\
-            ),"
+            "_ => return ::core::result::Result::Err({unknown_value_expr}),"
         ));
         code.push_str("}"); // match
 

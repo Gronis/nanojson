@@ -1312,3 +1312,47 @@ fn test_mixed_unit_and_tuple_variant_string_is_error_for_tuple() {
         })
     ));
 }
+
+// ---- Offset of an unknown enum value ----
+
+/// Parses `src`, which must fail with `UnknownField`, and returns the source from the error on.
+fn unknown_at<T: for<'s> Deserialize<'s>>(src: &str) -> &str {
+    match nanojson::parse::<T>(src) {
+        Err(nanojson::ParseError {
+            kind: nanojson::ParseErrorKind::UnknownField { .. },
+            offset,
+        }) => &src[offset..],
+        Err(err) => panic!("expected UnknownField, got {err:?}"),
+        Ok(_) => panic!("expected UnknownField, got a value"),
+    }
+}
+
+#[test]
+fn test_unknown_unit_enum_value_points_at_the_value() {
+    type InObject = HashMap<String, Vec<Direction>>;
+    assert_eq!(
+        unknown_at::<InObject>(r#"{"orders": ["North", "up"]}"#),
+        r#""up"]}"#
+    );
+    // No object around it, so there is no key to point at.
+    assert_eq!(
+        unknown_at::<Vec<Direction>>(r#"["North", "up"]"#),
+        r#""up"]"#
+    );
+    assert_eq!(unknown_at::<Direction>(r#"  "up""#), r#""up""#);
+}
+
+#[test]
+fn test_unknown_mixed_enum_value_points_at_the_value() {
+    type InObject = HashMap<String, Vec<Action>>;
+    assert_eq!(
+        unknown_at::<InObject>(r#"{"orders": ["Idle", "jump"]}"#),
+        r#""jump"]}"#
+    );
+    assert_eq!(unknown_at::<Action>(r#"  "jump""#), r#""jump""#);
+    // In the object form the variant name is a key.
+    assert_eq!(
+        unknown_at::<InObject>(r#"{"orders": ["Idle", {"jump": 1}]}"#),
+        r#""jump": 1}]}"#
+    );
+}
