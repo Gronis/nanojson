@@ -1096,6 +1096,26 @@ fn test_error_string_buffer_overflow() {
 }
 
 #[test]
+fn test_error_offset_bad_key() {
+    fn key_error(src: &[u8], decoded: bool) -> nanojson::ParseError {
+        let mut buf = [0u8; 16];
+        let mut j = Parser::new(src, &mut buf);
+        j.object_begin().unwrap();
+        if decoded {
+            j.member_decoded().unwrap_err()
+        } else {
+            j.member().unwrap_err()
+        }
+    }
+    let err = key_error(br#"{ "a\n" : 1}"#, false);
+    assert_eq!((err.offset, err.kind), (2, ParseErrorKind::KeyHasEscapes));
+    for decoded in [false, true] {
+        let err = key_error(b"{ \"a\xff\" : 1}", decoded);
+        assert_eq!((err.offset, err.kind), (2, ParseErrorKind::InvalidUtf8));
+    }
+}
+
+#[test]
 fn test_error_offset_in_array() {
     // [1, "oops"] — we expect a number at position 4
     //  0  1  2  3

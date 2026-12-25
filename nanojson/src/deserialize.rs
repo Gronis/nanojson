@@ -498,7 +498,10 @@ impl<'src, 'buf> Parser<'src, 'buf> {
         self.get_and_expect(Token::String)?;
         self.key_start = self.token_start;
         self.get_and_expect(Token::Colon)?;
-        Ok(Some(self.current_string_src()?))
+        // The current token is the colon by now.
+        self.current_string_src()
+            .map(Some)
+            .map_err(|err| ParseError::at(self.key_start, err.kind))
     }
 
     /// Like `member` but decodes the key into `self.str_buf`, supporting
@@ -511,7 +514,9 @@ impl<'src, 'buf> Parser<'src, 'buf> {
         self.expect_token(Token::String)?;
         self.key_start = self.token_start;
         self.get_and_expect(Token::Colon)?;
-        Ok(Some(self.current_string()?))
+        self.current_string()
+            .map(Some)
+            .map_err(|err| ParseError::at(self.key_start, err.kind))
     }
 
     /// Parse `}`.
