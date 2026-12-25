@@ -799,7 +799,7 @@ where
         for i in 0..N {
             if !parser.array_item()? {
                 return Err(ParseError::at(
-                    parser.error_offset(),
+                    parser.pos, // at the `]`, which is not consumed yet
                     ParseErrorKind::UnexpectedToken {
                         expected: "array item",
                         got: "]",
