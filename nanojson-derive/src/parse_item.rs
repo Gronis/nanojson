@@ -57,10 +57,21 @@ struct Tokens {
 
 impl Tokens {
     fn new(ts: TokenStream) -> Self {
-        Self {
-            inner: ts.into_iter().collect(),
-            pos: 0,
+        // A macro_rules fragment such as `$vis:vis` or `$attr:meta` arrives as a group without
+        // delimiters. Put its tokens in line, so that they parse like tokens written by hand.
+        fn flatten(ts: TokenStream, out: &mut Vec<TokenTree>) {
+            for tt in ts {
+                match tt {
+                    TokenTree::Group(g) if g.delimiter() == Delimiter::None => {
+                        flatten(g.stream(), out)
+                    }
+                    tt => out.push(tt),
+                }
+            }
         }
+        let mut inner = Vec::new();
+        flatten(ts, &mut inner);
+        Self { inner, pos: 0 }
     }
 
     fn peek(&self) -> Option<&TokenTree> {
