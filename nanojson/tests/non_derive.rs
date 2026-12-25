@@ -1703,6 +1703,17 @@ fn test_arraystring_overflow_error() {
 
 #[cfg(feature = "arrayvec")]
 #[test]
+fn test_arraystring_overflow_offset() {
+    let err = nanojson::parse_sized::<[arrayvec::ArrayString<3>; 2]>(
+        &mut [0; 16],
+        r#"["ab", "toolong"]"#,
+    )
+    .unwrap_err();
+    assert_eq!(err.offset, 7); // start of "toolong"
+}
+
+#[cfg(feature = "arrayvec")]
+#[test]
 fn test_arraystring_roundtrip() {
     let src = arrayvec::ArrayString::<16>::try_from("roundtrip").unwrap();
     let json = nanojson::stringify(&src).unwrap();
