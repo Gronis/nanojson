@@ -85,7 +85,7 @@ fn gen_serialize_fields(fields: &[ParsedField], self_expr: &str) -> Result<Strin
     stmts.push_str("__json.object_begin()?;");
     for f in fields {
         let fname = &f.name;
-        let jname = escape_rust_str(&f.json_name);
+        let jname = &f.json_name;
         let serialize = format!(
             "__json.member({jname})?; \
              ::nanojson::Serialize::serialize(&{self_expr}.{fname}, __json)?;"
@@ -106,7 +106,7 @@ fn gen_serialize_enum(variants: &[ParsedVariant]) -> Result<String, TokenStream>
     let mut arms = String::new();
     for v in variants {
         let vname = &v.name;
-        let jname = escape_rust_str(&v.json_name);
+        let jname = &v.json_name;
         let arm = match &v.fields {
             // Unit variants always serialize as a plain JSON string, whether the
             // enum is pure-unit or mixed. The deserializer accepts both this form
@@ -133,7 +133,7 @@ fn gen_serialize_enum(variants: &[ParsedVariant]) -> Result<String, TokenStream>
                 body.push_str("__json.object_begin()?;");
                 for f in fields {
                     let fname = &f.name;
-                    let fjname = escape_rust_str(&f.json_name);
+                    let fjname = &f.json_name;
                     let serialize = format!(
                         "__json.member({fjname})?; \
                          ::nanojson::Serialize::serialize({fname}, __json)?;"
@@ -232,7 +232,7 @@ fn gen_deserialize_object_fields(
     // Build a static slice literal of valid JSON field names for error reporting.
     let field_names: String = fields
         .iter()
-        .map(|f| format!("{}, ", escape_rust_str(&f.json_name)))
+        .map(|f| format!("{}, ", f.json_name))
         .collect();
     let expected_fields_expr = format!("&[{field_names}]");
 
@@ -241,7 +241,7 @@ fn gen_deserialize_object_fields(
     code.push_str("match __key {");
     for f in fields {
         let fname = &f.name;
-        let jname = escape_rust_str(&f.json_name);
+        let jname = &f.json_name;
         code.push_str(&format!(
             "{jname} => {{ \
                 if {fname}.is_some() {{ \
@@ -269,7 +269,7 @@ fn gen_deserialize_object_fields(
     }
     for f in fields {
         let fname = &f.name;
-        let jname = escape_rust_str(&f.json_name);
+        let jname = &f.json_name;
         if f.has_default {
             code.push_str(&format!(
                 "{fname}: {fname}.unwrap_or(::core::default::Default::default()),"
@@ -300,7 +300,7 @@ fn gen_deserialize_enum(name: &str, variants: &[ParsedVariant]) -> Result<String
     // Static slice of all variant JSON names for error reporting.
     let variant_names: String = variants
         .iter()
-        .map(|v| format!("{}, ", escape_rust_str(&v.json_name)))
+        .map(|v| format!("{}, ", v.json_name))
         .collect();
     let expected_variants_expr = format!("&[{variant_names}]");
     let tn = escape_rust_str(name);
@@ -310,7 +310,7 @@ fn gen_deserialize_enum(name: &str, variants: &[ParsedVariant]) -> Result<String
         code.push_str("match __tag {");
         for v in variants {
             let vname = &v.name;
-            let jname = escape_rust_str(&v.json_name);
+            let jname = &v.json_name;
             code.push_str(&format!(
                 "{jname} => ::core::result::Result::Ok({name}::{vname}),"
             ));
@@ -334,7 +334,7 @@ fn gen_deserialize_enum(name: &str, variants: &[ParsedVariant]) -> Result<String
         for v in variants {
             if matches!(v.fields, VariantFields::Unit) {
                 let vname = &v.name;
-                let jname = escape_rust_str(&v.json_name);
+                let jname = &v.json_name;
                 code.push_str(&format!(
                     "{jname} => ::core::result::Result::Ok({name}::{vname}),"
                 ));
@@ -343,7 +343,7 @@ fn gen_deserialize_enum(name: &str, variants: &[ParsedVariant]) -> Result<String
         // Struct and tuple variants named as a plain string are a type mismatch.
         for v in variants {
             if matches!(v.fields, VariantFields::Named(_) | VariantFields::Tuple(_)) {
-                let jname = escape_rust_str(&v.json_name);
+                let jname = &v.json_name;
                 code.push_str(&format!(
                     "{jname} => return ::core::result::Result::Err(::nanojson::ParseError {{ \
                         kind: ::nanojson::ParseErrorKind::UnexpectedToken {{ \
@@ -370,7 +370,7 @@ fn gen_deserialize_enum(name: &str, variants: &[ParsedVariant]) -> Result<String
         code.push_str("match __tag {");
         for v in variants {
             let vname = &v.name;
-            let jname = escape_rust_str(&v.json_name);
+            let jname = &v.json_name;
             let inner = match &v.fields {
                 VariantFields::Unit => {
                     format!("{{ __json.null()?; {name}::{vname} }}")
@@ -417,7 +417,7 @@ fn gen_deserialize_enum(name: &str, variants: &[ParsedVariant]) -> Result<String
 
 // ---- helpers ----
 
-/// Produce a Rust string literal for a JSON key name.
+/// Produce a Rust string literal for a type name.
 fn escape_rust_str(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 2);
     out.push('"');

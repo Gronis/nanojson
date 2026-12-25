@@ -1061,6 +1061,28 @@ fn test_renamed_negative_roundtrip() {
     assert_eq!(r, roundtrip(&r));
 }
 
+#[derive(Serialize, Deserialize, Debug, PartialEq)]
+enum EscapedRename {
+    #[nanojson(rename = "say \"hi\"")]
+    Quote,
+    #[nanojson(rename = "a\\b")]
+    Backslash,
+    #[nanojson(rename = "\u{e5}")]
+    Unicode { value: i64 },
+}
+
+#[test]
+fn test_rename_with_escapes() {
+    let values = std::vec![
+        EscapedRename::Quote,
+        EscapedRename::Backslash,
+        EscapedRename::Unicode { value: 1 },
+    ];
+    let json = nanojson::stringify(&values).unwrap();
+    assert_eq!(json, r#"["say \"hi\"","a\\b",{"å":{"value":1}}]"#);
+    assert_eq!(roundtrip(&values), values);
+}
+
 // ============================================================
 // ---- #[nanojson(default)] tests ----
 // ============================================================
